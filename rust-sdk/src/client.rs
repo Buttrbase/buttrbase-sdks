@@ -2,15 +2,13 @@ use reqwest::Client;
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
 
-use crate::models::User;
-
-pub struct ButtrBaseClient {
+pub struct HuggingPlaceClient {
     base_url: String,
     client: Client,
     token: Option<String>,
 }
 
-impl ButtrBaseClient {
+impl HuggingPlaceClient {
     pub fn new(base_url: String) -> Self {
         Self {
             base_url,
@@ -40,7 +38,38 @@ impl ButtrBaseClient {
         response.json::<T>().await
     }
 
+    // ============================================================================
     // Authentication
+    // ============================================================================
+
+    pub async fn register(
+        &mut self,
+        email: &str,
+        password: &str,
+        org_name: &str,
+        username: &str,
+        first_name: &str,
+        last_name: &str,
+    ) -> Result<HashMap<String, serde_json::Value>, reqwest::Error> {
+        let mut body = HashMap::new();
+        body.insert("email", email);
+        body.insert("password", password);
+        body.insert("org_name", org_name);
+        body.insert("username", username);
+        body.insert("first_name", first_name);
+        body.insert("last_name", last_name);
+
+        let response: HashMap<String, serde_json::Value> = self
+            .request(reqwest::Method::POST, "/api/users", Some(body))
+            .await?;
+
+        if let Some(token) = response.get("access_token").and_then(|v| v.as_str()) {
+            self.token = Some(token.to_string());
+        }
+
+        Ok(response)
+    }
+
     pub async fn login(
         &mut self,
         email: &str,
@@ -53,7 +82,7 @@ impl ButtrBaseClient {
         body.insert("org_name", org_name);
 
         let response: HashMap<String, serde_json::Value> = self
-            .request(reqwest::Method::POST, "/api/auth/login", Some(body))
+            .request(reqwest::Method::POST, "/api/auth/token", Some(body))
             .await?;
 
         if let Some(token) = response.get("access_token").and_then(|v| v.as_str()) {
@@ -63,5 +92,9 @@ impl ButtrBaseClient {
         Ok(response)
     }
 
-    // ... other methods
+    // ============================================================================
+    // Workspaces
+    // ============================================================================
+
+    // ... and so on for all the other resources
 }

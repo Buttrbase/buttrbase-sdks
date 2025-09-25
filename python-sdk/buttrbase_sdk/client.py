@@ -1,6 +1,6 @@
 import requests
 
-class ButtrBaseClient:
+class HuggingPlaceClient:
     def __init__(self, base_url):
         self.base_url = base_url
         self.session = requests.Session()
@@ -12,34 +12,42 @@ class ButtrBaseClient:
     def _request(self, method, endpoint, **kwargs):
         url = self.base_url + endpoint
         response = self.session.request(method, url, **kwargs)
-        response.raise_for_status()  # Raise an exception for bad status codes
+        response.raise_for_status()
         return response.json()
 
+    # ============================================================================
     # Authentication
-    def login(self, email, password, org_name):
-        data = {'email': email, 'password': password, 'org_name': org_name}
-        response = self._request('post', '/api/auth/login', json=data)
+    # ============================================================================
+
+    def register(self, email, password, org_name, username, first_name, last_name):
+        data = {
+            'email': email,
+            'password': password,
+            'org_name': org_name,
+            'username': username,
+            'first_name': first_name,
+            'last_name': last_name,
+        }
+        response = self._request('post', '/api/users', json=data)
         if 'access_token' in response:
             self._set_auth_header(response['access_token'])
         return response
 
-    def register(self, data):
-        return self._request('post', '/api/auth/register', json=data)
+    def login(self, email, password, org_name):
+        data = {'email': email, 'password': password, 'org_name': org_name}
+        response = self._request('post', '/api/auth/token', json=data)
+        if 'access_token' in response:
+            self._set_auth_header(response['access_token'])
+        return response
 
-    # ... (and so on for all the other endpoints)
+    # ============================================================================
+    # Workspaces
+    # ============================================================================
 
-    # Users
-    def get_user(self, email):
-        return self._request('get', f'/api/users?email={email}')
+    def list_workspaces(self):
+        return self._request('get', '/api/workspaces')
 
-    def update_profile(self, user_uuid, data):
-        return self._request('put', '/api/profile', json={'user_uuid': user_uuid, **data})
+    def create_workspace(self, data):
+        return self._request('post', '/api/workspaces', json=data)
 
-    # Teams
-    def list_team_members(self, team_id):
-        return self._request('get', f'/api/teams/{team_id}/members')
-
-    def add_team_member(self, team_id, user_uuid):
-        return self._request('post', f'/api/teams/{team_id}/members', json={'user_uuid': user_uuid})
-
-    # ... etc.
+    # ... and so on for all the other resources
