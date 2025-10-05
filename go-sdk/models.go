@@ -119,3 +119,25 @@ type OrgAddress struct {
 	Zip     string `json:"zip"`
 	Country string `json:"country"`
 }
+
+type Subscription struct {
+	ID                   int    `json:"id"`
+	UserID               int    `json:"user_id"`
+	UserUUID             string `json:"user_uuid"`
+	PriceID              int    `json:"price_id"`
+	Provider             string `json:"provider"`
+	ProviderSubscriptionID string `json:"provider_subscription_id"`
+	Status               string `json:"status"`
+	CreatedAt            string `json:"created_at"`
+	UpdatedAt            string `json:"updated_at"`
+}
+
+type UserAccount struct {
+	ID          int    `json:"id"`
+	AccountUUID string `json:"account_uuid"`
+	DeviceUUID  string `json:"device_uuid"`
+	Email       string `json:"email"`
+	OrgName     string `json:"org_name"`
+	OrgUUID     string `json:"org_uuid"`
+	UserUUID    string `json:"user_uuid"`
+}

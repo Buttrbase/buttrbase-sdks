@@ -73,6 +73,84 @@ impl ButtrBaseClient {
     }
 
     // Authentication
+    pub async fn get_status(&self) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        self.request(Method::GET, "/api/auth/status", None::<&()>)
+            .await
+    }
+
+    pub async fn send_otp(&self, email: &str, app: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("email", email);
+        body.insert("app", app);
+        self.request(Method::POST, "/api/auth/otp", Some(&body))
+            .await
+    }
+
+    pub async fn verify_otp(&self, email: &str, otp: &str, app: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("email", email);
+        body.insert("otp", otp);
+        body.insert("app", app);
+        self.request(Method::POST, "/api/auth/otp/verify", Some(&body))
+            .await
+    }
+
+    pub async fn send_phone_otp(&self, phone: &str, app: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("phone", phone);
+        body.insert("app", app);
+        self.request(Method::POST, "/api/auth/phone/otp", Some(&body))
+            .await
+    }
+
+    pub async fn verify_phone_otp(&self, phone: &str, otp: &str, app: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("phone", phone);
+        body.insert("otp", otp);
+        body.insert("app", app);
+        self.request(Method::POST, "/api/auth/phone/otp/verify", Some(&body))
+            .await
+    }
+
+    pub async fn verify_email(&self, email: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("email", email);
+        self.request(Method::POST, "/api/auth/verify-email", Some(&body))
+            .await
+    }
+
+    pub async fn activate_account(&self, token: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("token", token);
+        self.request(Method::POST, "/api/auth/activate", Some(&body))
+            .await
+    }
+
+    pub async fn send_magic_link(&self, email: &str, application: &str, org_name: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("email", email);
+        body.insert("application", application);
+        body.insert("org_name", org_name);
+        self.request(Method::POST, "/api/auth/magic-link", Some(&body))
+            .await
+    }
+
+    pub async fn reset_password(&self, token: &str, password: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("token", token);
+        body.insert("password", password);
+        self.request(Method::POST, "/api/auth/reset-password", Some(&body))
+            .await
+    }
+
+    pub async fn change_password(&self, password: &str, new_password: &str) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("password", password);
+        body.insert("new_password", new_password);
+        self.request(Method::PUT, "/api/auth/change-password", Some(&body))
+            .await
+    }
+
     pub async fn login(
         &mut self,
         email: &str,
@@ -107,6 +185,115 @@ impl ButtrBaseClient {
     ) -> Result<Profile, ButtrBaseClientError> {
         self.request(Method::PUT, "/api/profile", Some(data)).await
     }
+
+    // Users
+    pub async fn get_users(
+        &self,
+        filters: Option<&HashMap<&str, &str>>,
+    ) -> Result<Vec<crate::models::User>, ButtrBaseClientError> {
+        let mut endpoint = "/api/users".to_string();
+        if let Some(filters) = filters {
+            endpoint.push('?');
+            let mut first = true;
+            for (k, v) in filters.iter() {
+                if !first {
+                    endpoint.push('&');
+                }
+                endpoint.push_str(&format!("{}={}", k, v));
+                first = false;
+            }
+        }
+        self.request(Method::GET, &endpoint, None::<&()>)
+            .await
+    }
+
+    pub async fn get_user_level(
+        &self,
+        user_uuid: &str,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        self.request(
+            Method::GET,
+            &format!("/api/users/{}/level", user_uuid),
+            None::<&()>,
+        )
+        .await
+    }
+
+    pub async fn set_user_level(
+        &self,
+        user_uuid: &str,
+        user_type: &str,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("type", user_type);
+        self.request(
+            Method::POST,
+            &format!("/api/users/{}/level", user_uuid),
+            Some(&body),
+        )
+        .await
+    }
+
+    pub async fn get_user_profile_picture(
+        &self,
+        user_uuid: &str,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        self.request(
+            Method::GET,
+            &format!("/api/users/{}/picture", user_uuid),
+            None::<&()>,
+        )
+        .await
+    }
+
+    pub async fn upload_user_profile_picture(
+        &self,
+        user_uuid: &str,
+        picture: Vec<u8>,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let part = reqwest::multipart::Part::bytes(picture);
+        let form = reqwest::multipart::Form::new().part("picture", part);
+        let url = format!("{}{}", self.base_url, &format!("/api/users/{}/picture", user_uuid));
+        let mut request_builder = self.client.post(&url).multipart(form);
+
+        if let Some(token) = &self.token {
+            request_builder = request_builder.bearer_auth(token);
+        }
+
+        let response = request_builder.send().await?;
+        self.handle_response(response).await
+    }
+
+    pub async fn update_user_status(
+        &self,
+        user_uuid: &str,
+        active: bool,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("active", active);
+        self.request(
+            Method::PUT,
+            &format!("/api/users/{}/status", user_uuid),
+            Some(&body),
+        )
+        .await
+    }
+
+    pub async fn update_user_role(
+        &self,
+        user_uuid: &str,
+        role: &str,
+    ) -> Result<HashMap<String, Value>, ButtrBaseClientError> {
+        let mut body = HashMap::new();
+        body.insert("role", role);
+        self.request(
+            Method::PUT,
+            &format!("/api/users/{}/role", user_uuid),
+            Some(&body),
+        )
+        .await
+    }
+
 
     // Billing
     pub async fn checkout(

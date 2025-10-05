@@ -19,6 +19,7 @@ class ButtrBaseClient:
         self.base_url = base_url
         self.session = requests.Session()
         self.session.headers.update({'Content-Type': 'application/json'})
+        self.auth = self._Auth(self)
         self.profile = self._Profile(self)
         self.billing = self._Billing(self)
         self.rbac = self._Rbac(self)
@@ -26,9 +27,101 @@ class ButtrBaseClient:
         self.organizations = self._Organizations(self)
         self.subscriptions = self._Subscriptions(self)
         self.devices = self._Devices(self)
+        self.users = self._Users(self)
 
     def _set_auth_header(self, token):
         self.session.headers.update({'Authorization': f'Bearer {token}'})
+
+    class _Users:
+        def __init__(self, client):
+            self._client = client
+
+        def get(self, **filters):
+            """Gets a list of users, with optional filters."""
+            return self._client._request('get', '/api/users', params=filters)
+
+        def get_level(self, user_uuid):
+            """Gets a user's level."""
+            return self._client._request('get', f'/api/users/{user_uuid}/level')
+
+        def set_level(self, user_uuid, type):
+            """Sets a user's level."""
+            data = {'type': type}
+            return self._client._request('post', f'/api/users/{user_uuid}/level', json=data)
+
+        def get_profile_picture(self, user_uuid):
+            """Gets a user's profile picture."""
+            return self._client._request('get', f'/api/users/{user_uuid}/picture')
+
+        def upload_profile_picture(self, user_uuid, picture):
+            """Uploads a user's profile picture."""
+            files = {'picture': picture}
+            return self._client._request('post', f'/api/users/{user_uuid}/picture', files=files)
+
+        def update_status(self, user_uuid, active):
+            """Updates a user's status."""
+            data = {'active': active}
+            return self._client._request('put', f'/api/users/{user_uuid}/status', json=data)
+
+        def update_role(self, user_uuid, role):
+            """Updates a user's role."""
+            data = {'role': role}
+            return self._client._request('put', f'/api/users/{user_uuid}/role', json=data)
+
+
+    class _Auth:
+        def __init__(self, client):
+            self._client = client
+
+        def get_status(self):
+            """Gets the current authentication status."""
+            return self._client._request('get', '/api/auth/status')
+
+        def send_otp(self, email, app):
+            """Sends an OTP to the given email."""
+            data = {'email': email, 'app': app}
+            return self._client._request('post', '/api/auth/otp', json=data)
+
+        def verify_otp(self, email, otp, app):
+            """Verifies an OTP."""
+            data = {'email': email, 'otp': otp, 'app': app}
+            return self._client._request('post', '/api/auth/otp/verify', json=data)
+
+        def send_phone_otp(self, phone, app):
+            """Sends an OTP to the given phone number."""
+            data = {'phone': phone, 'app': app}
+            return self._client._request('post', '/api/auth/phone/otp', json=data)
+
+        def verify_phone_otp(self, phone, otp, app):
+            """Verifies a phone OTP."""
+            data = {'phone': phone, 'otp': otp, 'app': app}
+            return self._client._request('post', '/api/auth/phone/otp/verify', json=data)
+
+        def verify_email(self, email):
+            """Sends a verification email."""
+            data = {'email': email}
+            return self._client._request('post', '/api/auth/verify-email', json=data)
+
+        def activate_account(self, token):
+            """Activates a user account."""
+            data = {'token': token}
+            return self._client._request('post', '/api/auth/activate', json=data)
+
+        def send_magic_link(self, email, application, org_name):
+            """Sends a magic link for passwordless login."""
+            data = {'email': email, 'application': application, 'org_name': org_name}
+            return self._client._request('post', '/api/auth/magic-link', json=data)
+
+        def reset_password(self, token, password):
+            """Resets a user's password."""
+            data = {'token': token, 'password': password}
+            return self._client._request('post', '/api/auth/reset-password', json=data)
+
+        def change_password(self, password, new_password):
+            """Changes the current user's password."""
+            data = {'password': password, 'new_password': new_password}
+            return self._client._request('put', '/api/auth/change-password', json=data)
+
 
 
 

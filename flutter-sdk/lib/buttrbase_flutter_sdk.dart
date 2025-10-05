@@ -44,6 +44,95 @@ class ButtrBaseClient {
   }
 
   // --- Authentication ---
+  Future<Map<String, dynamic>> getStatus() async {
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/api/auth/status'),
+      headers: _headers,
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> sendOtp(String email, String app) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/otp'),
+      headers: _headers,
+      body: json.encode({'email': email, 'app': app}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> verifyOtp(String email, String otp, String app) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/otp/verify'),
+      headers: _headers,
+      body: json.encode({'email': email, 'otp': otp, 'app': app}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> sendPhoneOtp(String phone, String app) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/phone/otp'),
+      headers: _headers,
+      body: json.encode({'phone': phone, 'app': app}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> verifyPhoneOtp(String phone, String otp, String app) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/phone/otp/verify'),
+      headers: _headers,
+      body: json.encode({'phone': phone, 'otp': otp, 'app': app}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> verifyEmail(String email) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/verify-email'),
+      headers: _headers,
+      body: json.encode({'email': email}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> activateAccount(String token) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/activate'),
+      headers: _headers,
+      body: json.encode({'token': token}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> sendMagicLink(String email, String application, String org_name) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/magic-link'),
+      headers: _headers,
+      body: json.encode({'email': email, 'application': application, 'org_name': org_name}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> resetPassword(String token, String password) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/reset-password'),
+      headers: _headers,
+      body: json.encode({'token': token, 'password': password}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> changePassword(String password, String new_password) async {
+    final response = await _client.put(
+      Uri.parse('$_baseUrl/api/auth/change-password'),
+      headers: _headers,
+      body: json.encode({'password': password, 'new_password': new_password}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
   Future<LoginResponse> login(String email, String password, String org_name) async {
     final response = await _client.post(
       Uri.parse('$_baseUrl/api/auth/login'),
@@ -102,6 +191,75 @@ class ButtrBaseClient {
   }
 
   // --- Users ---
+  Future<List<User>> getUsers({Map<String, String>? filters}) async {
+    String queryString = '';
+    if (filters != null) {
+      queryString = Uri(queryParameters: filters).query;
+    }
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/api/users?$queryString'),
+      headers: _headers,
+    );
+    return await _handleResponse(response, (json) => (json as List).map((i) => User.fromJson(i)).toList());
+  }
+
+  Future<Map<String, dynamic>> getLevel(String user_uuid) async {
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/api/users/$user_uuid/level'),
+      headers: _headers,
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> setLevel(String user_uuid, String type) async {
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/users/$user_uuid/level'),
+      headers: _headers,
+      body: json.encode({'type': type}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> getProfilePicture(String user_uuid) async {
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/api/users/$user_uuid/picture'),
+      headers: _headers,
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> uploadProfilePicture(String user_uuid, http.MultipartFile picture) async {
+    var request = http.MultipartRequest('POST', Uri.parse('$_baseUrl/api/users/$user_uuid/picture'))
+      ..files.add(picture);
+    request.headers.addAll(_headers);
+    final response = await _client.send(request);
+    final responseBody = await response.stream.bytesToString();
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return json.decode(responseBody);
+    } else {
+      final errorJson = json.decode(responseBody)['error'];
+      throw ButtrBaseException(errorJson['message'], errorJson['code']);
+    }
+  }
+
+  Future<Map<String, dynamic>> updateStatus(String user_uuid, bool active) async {
+    final response = await _client.put(
+      Uri.parse('$_baseUrl/api/users/$user_uuid/status'),
+      headers: _headers,
+      body: json.encode({'active': active}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
+  Future<Map<String, dynamic>> updateRole(String user_uuid, String role) async {
+    final response = await _client.put(
+      Uri.parse('$_baseUrl/api/users/$user_uuid/role'),
+      headers: _headers,
+      body: json.encode({'role': role}),
+    );
+    return await _handleResponse(response, (json) => json);
+  }
+
   Future<User> getUser(String email) async {
     final response = await _client.get(
       Uri.parse('$_baseUrl/api/users?email=$email'),

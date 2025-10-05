@@ -1,0 +1,12 @@
+/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/deps/mime_guess-af12c292adadcfc1.d: /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/lib.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/impl_bin_search.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/mime_types.rs /Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs
+
+/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/deps/libmime_guess-af12c292adadcfc1.rlib: /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/lib.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/impl_bin_search.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/mime_types.rs /Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs
+
+/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/deps/libmime_guess-af12c292adadcfc1.rmeta: /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/lib.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/impl_bin_search.rs /Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/mime_types.rs /Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs
+
+/Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/lib.rs:
+/Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/impl_bin_search.rs:
+/Users/saumya.garg/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mime_guess-2.0.5/src/mime_types.rs:
+/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs:
+
+# env-dep:MIME_TYPES_GENERATED_PATH=/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs

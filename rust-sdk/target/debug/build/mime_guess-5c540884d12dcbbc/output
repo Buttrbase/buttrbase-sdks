@@ -1,0 +1,1 @@
+cargo:rustc-env=MIME_TYPES_GENERATED_PATH=/Users/saumya.garg/Documents/GitHub/buttrbase-platform/sdks/rust-sdk/target/debug/build/mime_guess-5c540884d12dcbbc/out/mime_types_generated.rs

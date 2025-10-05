@@ -77,6 +77,123 @@ func (c *ButtrBaseClient) doRequest(method, endpoint string, data interface{}, t
 }
 
 // Authentication
+func (c *ButtrBaseClient) GetStatus() (map[string]interface{}, error) {
+	var status map[string]interface{}
+	if err := c.doRequest("GET", "/api/auth/status", nil, &status); err != nil {
+		return nil, err
+	}
+	return status, nil
+}
+
+func (c *ButtrBaseClient) SendOtp(email, app string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"email": email,
+		"app":   app,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/otp", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) VerifyOtp(email, otp, app string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"email": email,
+		"otp":   otp,
+		"app":   app,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/otp/verify", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) SendPhoneOtp(phone, app string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"phone": phone,
+		"app":   app,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/phone/otp", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) VerifyPhoneOtp(phone, otp, app string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"phone": phone,
+		"otp":   otp,
+		"app":   app,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/phone/otp/verify", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) VerifyEmail(email string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"email": email,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/verify-email", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) ActivateAccount(token string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"token": token,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/activate", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) SendMagicLink(email, application, orgName string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"email":       email,
+		"application": application,
+		"org_name":    orgName,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/magic-link", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) ResetPassword(token, password string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"token":    token,
+		"password": password,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", "/api/auth/reset-password", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) ChangePassword(password, newPassword string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"password":     password,
+		"new_password": newPassword,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("PUT", "/api/auth/change-password", data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 func (c *ButtrBaseClient) Login(email, password, orgName string) (*LoginResponse, error) {
 	data := map[string]string{
 		"email":    email,
@@ -111,6 +228,85 @@ func (c *ButtrBaseClient) UpdateProfile(data map[string]interface{}) (*Profile, 
 	}
 	return &profile, nil
 }
+
+// Users
+func (c *ButtrBaseClient) GetUsers(filters map[string]string) ([]User, error) {
+	var users []User
+	endpoint := "/api/users"
+	if len(filters) > 0 {
+		endpoint += "?"
+		i := 0
+		for k, v := range filters {
+			if i > 0 {
+				endpoint += "&"
+			}
+			endpoint += k + "=" + v
+			i++
+		}
+	}
+	if err := c.doRequest("GET", endpoint, nil, &users); err != nil {
+		return nil, err
+	}
+	return users, nil
+}
+
+func (c *ButtrBaseClient) GetUserLevel(userUUID string) (map[string]interface{}, error) {
+	var level map[string]interface{}
+	if err := c.doRequest("GET", fmt.Sprintf("/api/users/%s/level", userUUID), nil, &level); err != nil {
+		return nil, err
+	}
+	return level, nil
+}
+
+func (c *ButtrBaseClient) SetUserLevel(userUUID, userType string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"type": userType,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("POST", fmt.Sprintf("/api/users/%s/level", userUUID), data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) GetUserProfilePicture(userUUID string) (map[string]interface{}, error) {
+	var picture map[string]interface{}
+	if err := c.doRequest("GET", fmt.Sprintf("/api/users/%s/picture", userUUID), nil, &picture); err != nil {
+		return nil, err
+	}
+	return picture, nil
+}
+
+func (c *ButtrBaseClient) UploadUserProfilePicture(userUUID string, picture []byte) (map[string]interface{}, error) {
+	var result map[string]interface{}
+	if err := c.doRequest("POST", fmt.Sprintf("/api/users/%s/picture", userUUID), picture, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) UpdateUserStatus(userUUID string, active bool) (map[string]interface{}, error) {
+	data := map[string]bool{
+		"active": active,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("PUT", fmt.Sprintf("/api/users/%s/status", userUUID), data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *ButtrBaseClient) UpdateUserRole(userUUID, role string) (map[string]interface{}, error) {
+	data := map[string]string{
+		"role": role,
+	}
+	var result map[string]interface{}
+	if err := c.doRequest("PUT", fmt.Sprintf("/api/users/%s/role", userUUID), data, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 
 // Billing
 func (c *ButtrBaseClient) Checkout(priceId string, couponCode string, addOns []string) (*CheckoutResponse, error) {
