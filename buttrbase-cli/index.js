@@ -114,6 +114,115 @@ auth
     }
   });
 
+auth
+  .command('send-otp <email> <app>')
+  .description('Send an OTP to a user\'s email')
+  .action(async (email, app) => {
+    try {
+      const result = await client.auth.sendOtp(email, app);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('verify-otp <email> <otp> <app>')
+  .description('Verify an email OTP')
+  .action(async (email, otp, app) => {
+    try {
+      const result = await client.auth.verifyOtp(email, otp, app);
+      console.log('OTP verification successful:', result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('send-phone-otp <phone> <app>')
+  .description('Send an OTP to a user\'s phone')
+  .action(async (phone, app) => {
+    try {
+      const result = await client.auth.sendPhoneOtp(phone, app);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('verify-phone-otp <phone> <otp> <app>')
+  .description('Verify a phone OTP')
+  .action(async (phone, otp, app) => {
+    try {
+      const result = await client.auth.verifyPhoneOtp(phone, otp, app);
+      console.log('Phone OTP verification successful:', result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('verify-email <email>')
+  .description('Send a verification email')
+  .action(async (email) => {
+    try {
+      const result = await client.auth.verifyEmail(email);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('activate-account <token>')
+  .description('Activate a user account')
+  .action(async (token) => {
+    try {
+      const result = await client.auth.activateAccount(token);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('send-magic-link <email> <application> <org_name>')
+  .description('Send a magic link for passwordless login')
+  .action(async (email, application, org_name) => {
+    try {
+      const result = await client.auth.sendMagicLink(email, application, org_name);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('reset-password <token> <password>')
+  .description('Reset a user\'s password')
+  .action(async (token, password) => {
+    try {
+      const result = await client.auth.resetPassword(token, password);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+auth
+  .command('change-password <password> <new_password>')
+  .description('Change a user\'s password')
+  .action(async (password, new_password) => {
+    try {
+      const result = await client.auth.changePassword(password, new_password);
+      console.log(result.message);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+
 
 // Orgs Command
 const orgs = program.command('orgs')
@@ -146,6 +255,108 @@ orgs
       console.error(`Error: ${error.message}`);
     }
   });
+
+// Users Command
+const users = program.command('users')
+  .description('Manage users');
+
+users
+  .command('get')
+  .description('Get a list of users with optional filters')
+  .option('-e, --email <email>', 'Filter by email')
+  .option('-s, --status <status>', 'Filter by status')
+  .action(async (options) => {
+    try {
+      const filters = {};
+      if (options.email) filters.email = options.email;
+      if (options.status) filters.status = options.status;
+      const users = await client.users.get(filters);
+      console.log('Users:');
+      console.table(users);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('get-level <user_uuid>')
+  .description("Get a user's level")
+  .action(async (user_uuid) => {
+    try {
+      const level = await client.users.getLevel(user_uuid);
+      console.log('User level:');
+      console.log(level);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('set-level <user_uuid> <type>')
+  .description("Set a user's level")
+  .action(async (user_uuid, type) => {
+    try {
+      const result = await client.users.setLevel(user_uuid, type);
+      console.log('User level set successfully:');
+      console.log(result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('get-profile-picture <user_uuid>')
+  .description("Get a user's profile picture")
+  .action(async (user_uuid) => {
+    try {
+      const picture = await client.users.getProfilePicture(user_uuid);
+      console.log('Profile picture:');
+      console.log(picture);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('upload-profile-picture <user_uuid> <file_path>')
+  .description("Upload a user's profile picture")
+  .action(async (user_uuid, file_path) => {
+    try {
+      const picture = fs.readFileSync(file_path);
+      const result = await client.users.uploadProfilePicture(user_uuid, picture);
+      console.log('Profile picture uploaded successfully:');
+      console.log(result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('update-status <user_uuid> <active>')
+  .description("Update a user's status")
+  .action(async (user_uuid, active) => {
+    try {
+      const result = await client.users.updateStatus(user_uuid, active === 'true');
+      console.log('User status updated successfully:');
+      console.log(result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
+users
+  .command('update-role <user_uuid> <role>')
+  .description("Update a user's role")
+  .action(async (user_uuid, role) => {
+    try {
+      const result = await client.users.updateRole(user_uuid, role);
+      console.log('User role updated successfully:');
+      console.log(result);
+    } catch (error) {
+      console.error(`Error: ${error.message}`);
+    }
+  });
+
 
 // RBAC Command
 const rbac = program.command('rbac')
