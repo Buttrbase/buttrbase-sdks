@@ -6,9 +6,9 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "docs": "typedoc --out docs src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -17,5 +17,8 @@
     "@types/node": "^24.5.2",
     "axios": "^1.12.2",
     "typescript": "^5.9.2"
+  },
+  "devDependencies": {
+    "typedoc": "^0.28.13"
   }
 }

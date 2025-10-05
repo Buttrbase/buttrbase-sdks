@@ -2,6 +2,8 @@
 
 This is the official JavaScript/TypeScript SDK for the ButtrBase API.
 
+[**--> View the full API Documentation here <--**](./docs/index.html)
+
 ## Installation
 
 ```bash
@@ -20,90 +22,299 @@ const client = new ButtrBaseClient('https://api.buttrbase.com');
 
 ### Authentication
 
+Log in to get an access token and user object. The client will automatically store the token for subsequent requests.
+
 ```typescript
-// Login
-const { access_token, user } = await client.auth.login('user@example.com', 'password', 'org-name');
+async function authenticate() {
+    try {
+        const { access_token, user } = await client.auth.login('user@example.com', 'yourpassword', 'your-organization-name');
+        console.log('Logged in successfully!', user);
+    } catch (error) {
+        console.error('Login failed:', error);
+    }
+}
 
-// Register
-await client.auth.register({ email, password, username, first_name, last_name, org_name });
+authenticate();
+```
 
-// Send OTP
-await client.auth.sendOtp({ email: 'user@example.com' });
+**Check authentication status:**
 
-// Verify OTP
-await client.auth.verifyOtp({ email: 'user@example.com', otp: '123456' });
+```typescript
+async function checkStatus() {
+    try {
+        const status = await client.auth.getStatus();
+        console.log('Authentication status:', status);
+    } catch (error) {
+        console.error('Error checking status:', error);
+    }
+}
+```
+
+**Send an OTP to a user's email:**
+
+```typescript
+async function sendOtp() {
+    try {
+        const response = await client.auth.sendOtp('user@example.com', 'my-app');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error sending OTP:', error);
+    }
+}
+```
+
+**Verify an email OTP:**
+
+```typescript
+async function verifyOtp() {
+    try {
+        const response = await client.auth.verifyOtp('user@example.com', '123456', 'my-app');
+        console.log('OTP verification successful:', response);
+    } catch (error) {
+        console.error('Error verifying OTP:', error);
+    }
+}
+```
+
+**Send an OTP to a user's phone:**
+
+```typescript
+async function sendPhoneOtp() {
+    try {
+        const response = await client.auth.sendPhoneOtp('+1234567890', 'my-app');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error sending phone OTP:', error);
+    }
+}
+```
+
+**Verify a phone OTP:**
+
+```typescript
+async function verifyPhoneOtp() {
+    try {
+        const response = await client.auth.verifyPhoneOtp('+1234567890', '123456', 'my-app');
+        console.log('Phone OTP verification successful:', response);
+    } catch (error) {
+        console.error('Error verifying phone OTP:', error);
+    }
+}
+```
+
+**Send a verification email:**
+
+```typescript
+async function sendVerificationEmail() {
+    try {
+        const response = await client.auth.verifyEmail('user@example.com');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error sending verification email:', error);
+    }
+}
+```
+
+**Activate a user account:**
+
+```typescript
+async function activateAccount() {
+    try {
+        const response = await client.auth.activateAccount('activation-token');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error activating account:', error);
+    }
+}
+```
+
+**Send a magic link for passwordless login:**
+
+```typescript
+async function sendMagicLink() {
+    try {
+        const response = await client.auth.sendMagicLink('user@example.com', 'my-app', 'my-organization');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error sending magic link:', error);
+    }
+}
+```
+
+**Reset a user's password:**
+
+```typescript
+async function resetPassword() {
+    try {
+        const response = await client.auth.resetPassword('reset-token', 'new-password');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error resetting password:', error);
+    }
+}
+```
+
+**Change a user's password:**
+
+```typescript
+async function changePassword() {
+    try {
+        const response = await client.auth.changePassword('old-password', 'new-password');
+        console.log(response.message);
+    } catch (error) {
+        console.error('Error changing password:', error);
+    }
+}
 ```
 
 ### User Management
 
+**Get a list of users with optional filters:**
+
 ```typescript
-// Get a user by email
-const user = await client.users.get('another.user@example.com');
-
-// Update a user's profile
-const updatedUser = await client.profile.update('user-uuid', { first_name: 'John' });
-
-// Update a user's role
-await client.users.updateRole('user-uuid', 'editor');
-
-// Update a user's status
-await client.users.updateStatus('user-uuid', false);
+async function getUsers() {
+    try {
+        const users = await client.users.get({ email: 'user@example.com', status: 'active' });
+        console.log('Found users:', users);
+    } catch (error) {
+        console.error('Error getting users:', error);
+    }
+}
 ```
 
-### Organization Management
+**Get a user's level:**
 
 ```typescript
-// Create an organization
-const newOrg = await client.organizations.create({ name: 'new-org', appid: 1 });
+async function getUserLevel() {
+    try {
+        const level = await client.users.getLevel('user-uuid-123');
+        console.log('User level:', level);
+    } catch (error) {
+        console.error('Error getting user level:', error);
+    }
+}
+```
 
-// List teams in an organization
-const teams = await client.organizations.listTeams('org-uuid');
+**Set a user's level:**
 
-// Update an organization
-const updatedOrg = await client.organizations.update('org-uuid', { name: 'new-name' });
+```typescript
+async function setUserLevel() {
+    try {
+        const response = await client.users.setLevel('user-uuid-123', 'premium');
+        console.log('User level set:', response);
+    } catch (error) {
+        console.error('Error setting user level:', error);
+    }
+}
+```
+
+**Get a user's profile picture:**
+
+```typescript
+async function getProfilePicture() {
+    try {
+        const picture = await client.users.getProfilePicture('user-uuid-123');
+        console.log('Profile picture:', picture);
+    } catch (error) {
+        console.error('Error getting profile picture:', error);
+    }
+}
+```
+
+**Upload a user's profile picture:**
+
+```typescript
+async function uploadProfilePicture(file) {
+    try {
+        const response = await client.users.uploadProfilePicture('user-uuid-123', file);
+        console.log('Profile picture uploaded:', response);
+    } catch (error) {
+        console.error('Error uploading profile picture:', error);
+    }
+}
+```
+
+**Update a user's status:**
+
+```typescript
+async function updateUserStatus() {
+    try {
+        const response = await client.users.updateStatus('user-uuid-123', false);
+        console.log('User status updated:', response);
+    } catch (error) {
+        console.error('Error updating user status:', error);
+    }
+}
+```
+
+**Update a user's role:**
+
+```typescript
+async function updateUserRole() {
+    try {.
+        const response = await client.users.updateRole('user-uuid-123', 'editor');
+        console.log('User role updated:', response);
+    } catch (error) {
+        console.error('Error updating user role:', error);
+    }
+}
+```
+
+**Update a user's profile:**
+
+```typescript
+async function updateUser() {
+    try {
+        const updatedUser = await client.profile.update({
+            first_name: 'John',
+            last_name: 'Doe'
+        });
+        console.log('Updated user:', updatedUser);
+    } catch (error) {
+        console.error('Error updating user:', error);
+    }
+}
 ```
 
 ### Team Management
 
+**List team members:**
+
 ```typescript
-// Create a team
-const newTeam = await client.teams.create({ name: 'new-team', org_uuid: 'org-uuid' });
+async function listTeamMembers() {
+    try {
+        const members = await client.teams.listMembers('team-uuid-123');
+        console.log('Team members:', members);
+    } catch (error) {
+        console.error('Error listing team members:', error);
+    }
+}
+```
 
-// List team members
-const members = await client.teams.listMembers('team-uuid');
+**Add a member to a team:**
 
-// Add a member to a team
-await client.teams.addMember('team-uuid', 'user-uuid');
-
-// Remove a member from a team
-await client.teams.removeMember('team-uuid', 'user-uuid');
-
-// Delete a team
-await client.teams.delete('team-uuid');
+```typescript
+async function addTeamMember() {
+    try {
+        const result = await client.teams.addMember('team-uuid-123', 'user-uuid-to-add');
+        console.log(result.message);
+    } catch (error) {
+        console.error('Error adding team member:', error);
+    }
+}
 ```
 
 ### Billing
 
-```typescript
-// Get billing history
-const invoices = await client.billing.getHistory();
-
-// Get saved cards
-const cards = await client.billing.getCards();
-
-// Add a card
-await client.billing.addCard('tok_xxxxxxxx');
-
-// Set default card
-await client.billing.setDefaultCard('card_xxxxxxxx');
-```
-
-### Subscriptions
+**Get billing history:**
 
 ```typescript
-// Create a subscription plan
-const newPlan = await client.subscriptions.createPlan({ name: 'Pro', price: 25 });
-
-// List subscription plans
-const plans = await client.subscriptions.listPlans();
+async function getBillingHistory() {
+    try {
+        const invoices = await client.billing.getHistory();
+        console.log('Invoices:', invoices);
+    } catch (error) {
+        console.error('Error getting billing history:', error);
+    }
+}
 ```

@@ -2,6 +2,8 @@
 
 This is the official Python SDK for the ButtrBase API.
 
+[**--> View the full API Documentation here <--**](./docs/_build/index.html)
+
 ## Installation
 
 ```bash
