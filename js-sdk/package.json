@@ -1,7 +1,7 @@
 {
-  "name": "js-sdk",
+  "name": "@buttrbase/js-sdk",
   "version": "1.0.0",
-  "description": "",
+  "description": "Official ButtrBase JavaScript/TypeScript SDK",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -10,15 +10,24 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
+  "author": "ButtrBase",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "@types/node": "^24.5.2",
     "axios": "^1.12.2",
+    "flatbuffers": "^25.9.23",
     "typescript": "^5.9.2"
   },
   "devDependencies": {
     "typedoc": "^0.28.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buttrbase/buttrbase-platform.git",
+    "directory": "sdks/js-sdk"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

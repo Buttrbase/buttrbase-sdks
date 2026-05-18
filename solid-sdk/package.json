@@ -1,0 +1,22 @@
+{
+  "name": "@buttrbase/solid-sdk",
+  "version": "1.0.0",
+  "description": "Native SolidJS primitives and components for ButtrBase",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.8.0",
+    "@buttrbase/js-sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "solid-js": "^1.8.12",
+    "@buttrbase/js-sdk": "file:../js-sdk"
+  }
+}

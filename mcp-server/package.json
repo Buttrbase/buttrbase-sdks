@@ -1,0 +1,31 @@
+{
+  "name": "@buttrbase/mcp-server",
+  "version": "1.0.0",
+  "description": "Official ButtrBase Model Context Protocol (MCP) Server",
+  "main": "build/index.js",
+  "bin": {
+    "buttrbase-mcp": "./build/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node build/index.js",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.1",
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buttrbase/buttrbase-platform.git",
+    "directory": "sdks/mcp-server"
+  },
+  "author": "ButtrBase",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@buttrbase/nextjs",
+  "version": "1.0.0",
+  "description": "Native Next.js Server Components and Image Loaders for ButtrBase",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "next": "^13.0.0 || ^14.0.0 || ^15.0.0",
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/react": "^18.2.0",
+    "next": "^14.2.0",
+    "react": "^18.2.0"
+  }
+}

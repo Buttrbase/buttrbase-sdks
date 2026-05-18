@@ -1,493 +1,351 @@
-import axios, { AxiosInstance, AxiosError } from 'axios';
-
-// Data models
-export interface User {
-    id: number;
-    user_uuid: string;
-    email: string;
-    org_uuid: string;
-    username?: string;
-    roles?: string[];
-}
-
-export interface Profile {
-    id: number;
-    user_uuid: string;
-    email: string;
-    first_name: string;
-    last_name: string;
-    phone: string;
-    org_uuid: string;
-}
-
-export interface Invoice {
-    // Define the Invoice model based on your API response
-    [key: string]: any;
-}
-
-export interface HelpCategory {
-    id: number;
-    name: string;
-    slug: string;
-    description?: string;
-    display_order: number;
-    visibility: 'public' | 'private';
-}
-
-export interface HelpArticle {
-    id: number;
-    category_id?: number;
-    title: string;
-    slug: string;
-    summary?: string;
-    body_markdown: string;
-    body_html?: string;
-    status: 'draft' | 'published';
-    tags?: string[];
-    author_id?: number;
-    editor_id?: number;
-    published_at?: string;
-    created_at: string;
-    updated_at: string;
-    help_category?: HelpCategory;
-}
-
-export interface Organization {
-    id: number;
-    org_uuid: string;
-    name: string;
-    org_display_name: string;
-    app_uuid: string;
-    icon_url?: string;
-}
-
-export interface Team {
-    id: number;
-    team_uuid: string;
-    org_uuid: string;
-    name: string;
-}
-
-export interface ApiKey {
-    id: number;
-    key_uuid: string;
-    org_uuid: string;
-    name: string;
-    access_key: string;
-}
-
-export interface OrgAddress {
-    id: number;
-    org_uuid: string;
-    street: string;
-    city: string;
-    state: string;
-    zip: string;
-    country: string;
-}
-
-export interface Subscription {
-    id: number;
-    user_id: number;
-    user_uuid?: string;
-    price_id?: number;
-    provider: string;
-    provider_subscription_id: string;
-    status: string;
-    created_at: string;
-    updated_at: string;
-}
-
-export interface UserAccount {
-    id: number;
-    account_uuid: string;
-    device_uuid: string;
-    email: string;
-    org_name: string;
-    org_uuid: string;
-    user_uuid?: string;
-}
-
-export interface Role {
-    id: number;
-    name: string;
-    product_id: number;
-}
-
-export interface Permission {
-    id: number;
-    name: string;
-    description: string;
-}
-
-// ... (other models)
-
-// API responses
-interface ApiResponse<T> {
-    data: T;
-}
-
-interface LoginResponse {
-    access_token: string;
-    user: User;
-}
-
-// Error handling
-export class ButtrBaseError extends Error {
-    constructor(public message: string, public code?: string) {
-        super(message);
-        this.name = 'ButtrBaseError';
-    }
-}
+import axios, { AxiosInstance } from 'axios';
 
 export class ButtrBaseClient {
     private api: AxiosInstance;
     private token: string | null = null;
+    private version: string = '1.0.0';
 
-    constructor(baseURL: string) {
+    constructor(baseURL: string, options?: { version?: string }) {
+        this.version = options?.version || '1.0.0';
         this.api = axios.create({
             baseURL,
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-buttrbase-sdk-version': this.version
             }
         });
-
-        this.api.interceptors.response.use(
-            response => response,
-            (error: AxiosError) => {
-                if (error.response && typeof error.response.data === 'object' && error.response.data && 'error' in error.response.data) {
-                    const { message, code } = (error.response.data as any).error;
-                    return Promise.reject(new ButtrBaseError(message, code));
-                }
-                return Promise.reject(error);
-            }
-        );
     }
 
-    private setAuthHeader(token: string) {
+    public setToken(token: string) {
         this.token = token;
         this.api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     }
 
-    public setToken(token: string) {
-        this.setAuthHeader(token);
+    public setVersion(version: string) {
+        this.version = version;
+        this.api.defaults.headers.common['x-buttrbase-sdk-version'] = version;
+        if (version.startsWith('2.')) {
+            this.api.defaults.headers.common['Accept'] = 'application/x-flatbuffers, application/json';
+        } else {
+            this.api.defaults.headers.common['Accept'] = 'application/json';
+        }
     }
 
+    // ── Authentication ───────────────────────────────────────────────
     auth = {
-        getStatus: async (): Promise<any> => {
-            const response = await this.api.get('/api/auth/status');
-            return response.data;
+        getStatus: async () => (await this.api.get('/api/auth/status')).data,
+
+        register: async (email: string, password: string, username: string, firstName: string, lastName: string, orgName: string) => {
+            const res = await this.api.post('/api/auth/register', {
+                email, password, username, first_name: firstName, last_name: lastName, org_name: orgName,
+            });
+            return res.data;
         },
-        sendOtp: async (email: string, app: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/otp', { email, app });
-            return response.data;
+
+        login: async (email: string, password: string, orgName?: string) => {
+            const res = await this.api.post('/api/auth/login', { email, password, org_name: orgName });
+            if (res.data.access_token) this.setToken(res.data.access_token);
+            return res.data;
         },
-        verifyOtp: async (email: string, otp: string, app: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/otp/verify', { email, otp, app });
-            return response.data;
+
+        refresh: async (refreshToken: string) => {
+            const res = await this.api.post('/api/auth/refresh', { refresh: refreshToken });
+            if (res.data.token) this.setToken(res.data.token);
+            return res.data;
         },
-        sendPhoneOtp: async (phone: string, app: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/phone/otp', { phone, app });
-            return response.data;
+
+        sendOtp: async (email: string) =>
+            (await this.api.post('/api/auth/otp', { email })).data,
+
+        verifyOtp: async (email: string, otp: string) => {
+            const res = await this.api.post('/api/auth/otp/verify', { email, otp });
+            if (res.data.token) this.setToken(res.data.token);
+            return res.data;
         },
-        verifyPhoneOtp: async (phone: string, otp: string, app: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/phone/otp/verify', { phone, otp, app });
-            return response.data;
+
+        sendPhoneOtp: async (phone: string) =>
+            (await this.api.post('/api/auth/phone/otp', { phone })).data,
+
+        verifyPhoneOtp: async (phone: string, otp: string) => {
+            const res = await this.api.post('/api/auth/phone/otp/verify', { phone, otp });
+            if (res.data.token) this.setToken(res.data.token);
+            return res.data;
         },
-        verifyEmail: async (email: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/verify-email', { email });
-            return response.data;
-        },
-        activateAccount: async (token: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/activate', { token });
-            return response.data;
-        },
-        sendMagicLink: async (email: string, application: string, org_name: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/magic-link', { email, application, org_name });
-            return response.data;
-        },
-        resetPassword: async (token: string, password: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/reset-password', { token, password });
-            return response.data;
-        },
-        changePassword: async (password: string, new_password: string): Promise<any> => {
-            const response = await this.api.put('/api/auth/change-password', { password, new_password });
-            return response.data;
-        },
-        login: async (email: string, password: string, org_name: string): Promise<LoginResponse> => {
-            const response = await this.api.post<LoginResponse>('/api/auth/login', { email, password, org_name });
-            if (response.data.access_token) {
-                this.setAuthHeader(response.data.access_token);
-            }
-            return response.data;
-        },
-        register: async (email: string, password: string, org_name: string, username: string, first_name: string, last_name: string): Promise<any> => {
-            const response = await this.api.post('/api/auth/register', { email, password, org_name, username, first_name, last_name });
-            return response.data;
-        },
-        // ...
+
+        resetPassword: async (token: string, password: string) =>
+            (await this.api.post('/api/auth/reset-password', { token, password })).data,
+
+        changePassword: async (password: string, newPassword: string) =>
+            (await this.api.put('/api/auth/change-password', { password, new_password: newPassword })).data,
+
+        lookupOrganizations: async (email: string) =>
+            (await this.api.post('/api/auth/organizations/lookup', { email })).data,
     };
 
+    // ── Passkeys (WebAuthn) ──────────────────────────────────────────
+    passkeys = {
+        registerBegin: async () =>
+            (await this.api.post('/api/passkeys/register/begin')).data,
+
+        registerComplete: async (registrationState: string, credential: any) =>
+            (await this.api.post('/api/passkeys/register/complete', { registration_state: registrationState, credential })).data,
+
+        authenticateBegin: async () =>
+            (await this.api.post('/api/passkeys/authenticate/begin')).data,
+
+        authenticateComplete: async (authState: string, credential: any) =>
+            (await this.api.post('/api/passkeys/authenticate/complete', { auth_state: authState, credential })).data,
+    };
+
+    // ── Profile ──────────────────────────────────────────────────────
     profile = {
-        get: async (): Promise<Profile> => {
-            const response = await this.api.get<ApiResponse<Profile>>('/api/profile');
-            return response.data.data;
-        },
-        update: async (data: Partial<Profile>): Promise<Profile> => {
-            const response = await this.api.put<ApiResponse<Profile>>('/api/profile', data);
-            return response.data.data;
-        }
+        get: async () => (await this.api.get('/api/profile')).data,
+        update: async (data: { fullname?: string; username?: string; phone?: string; time_zone?: string }) =>
+            (await this.api.put('/api/profile', data)).data,
     };
 
+    // ── Users ────────────────────────────────────────────────────────
     users = {
-        get: async (filters: { email?: string; status?: string; last_login_before?: string; last_login_after?: string; login_type?: string } = {}): Promise<User[]> => {
-            const params = new URLSearchParams();
-            if (filters.email) params.append('email', filters.email);
-            if (filters.status) params.append('status', filters.status);
-            if (filters.last_login_before) params.append('last_login_before', filters.last_login_before);
-            if (filters.last_login_after) params.append('last_login_after', filters.last_login_after);
-            if (filters.login_type) params.append('login_type', filters.login_type);
-            const response = await this.api.get<ApiResponse<User[]>>(`/api/users?${params.toString()}`);
-            return response.data.data;
-        },
-        getLevel: async (user_uuid: string): Promise<any> => {
-            const response = await this.api.get(`/api/users/${user_uuid}/level`);
-            return response.data;
-        },
-        setLevel: async (user_uuid: string, type: string): Promise<any> => {
-            const response = await this.api.post(`/api/users/${user_uuid}/level`, { type });
-            return response.data;
-        },
-        getProfilePicture: async (user_uuid: string): Promise<any> => {
-            const response = await this.api.get(`/api/users/${user_uuid}/picture`);
-            return response.data;
-        },
-        uploadProfilePicture: async (user_uuid: string, picture: File): Promise<any> => {
-            const formData = new FormData();
-            formData.append('picture', picture);
-            const response = await this.api.post(`/api/users/${user_uuid}/picture`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            return response.data;
-        },
-        updateStatus: async (user_uuid: string, active: boolean): Promise<any> => {
-            const response = await this.api.put(`/api/users/${user_uuid}/status`, { active });
-            return response.data;
-        },
-        updateRole: async (user_uuid: string, role: string): Promise<any> => {
-            const response = await this.api.put(`/api/users/${user_uuid}/role`, { role });
-            return response.data;
-        },
-        // ...
+        list: async () => (await this.api.get('/api/users')).data,
+        get: async (userUuid: string) => (await this.api.get(`/api/users/${userUuid}`)).data,
+        update: async (userUuid: string, data: any) => (await this.api.put(`/api/users/${userUuid}`, data)).data,
     };
 
-    billing = {
-        checkout: async (priceId: string, couponCode?: string, addOns?: string[]): Promise<{ id: string, url: string }> => {
-            const response = await this.api.post('/api/billing/checkout', { priceId, couponCode, addOns });
-            return response.data;
-        },
-        getHistory: async (): Promise<Invoice[]> => {
-            const response = await this.api.get<ApiResponse<Invoice[]>>('/api/billing/history');
-            return response.data.data;
-        },
-        getProviderConfig: async (provider: string): Promise<any> => {
-            const response = await this.api.get(`/api/billing/config/${provider}`);
-            return response.data;
-        },
-        addAddOn: async (addOn: any): Promise<any> => {
-            const response = await this.api.post('/api/billing/subscriptions/add-on', { addOn });
-            return response.data;
-        },
-        listInvoices: async (): Promise<Invoice[]> => {
-            const response = await this.api.get<ApiResponse<Invoice[]>>('/api/billing/invoices');
-            return response.data.data;
-        }
-    };
-
-    help = {
-        getOverview: async (): Promise<{ categories: HelpCategory[]; featured: HelpArticle[] }> => {
-            const response = await this.api.get('/api/help');
-            return response.data;
-        },
-        search: async (query: string): Promise<{ results: HelpArticle[] }> => {
-            const response = await this.api.get(`/api/help/search?q=${query}`);
-            return response.data;
-        },
-        getCategory: async (slug: string): Promise<{ category: HelpCategory; articles: HelpArticle[] }> => {
-            const response = await this.api.get(`/api/help/categories/${slug}`);
-            return response.data;
-        },
-        getArticle: async (slug: string): Promise<{ article: HelpArticle }> => {
-            const response = await this.api.get(`/api/help/articles/${slug}`);
-            return response.data;
-        },
-        trackView: async (slug: string, contextKey?: string): Promise<{ ok: boolean }> => {
-            const response = await this.api.post(`/api/help/articles/${slug}/view`, { context_key: contextKey });
-            return response.data;
-        },
-        submitFeedback: async (slug: string, rating: 'up' | 'down', comment?: string): Promise<{ ok: boolean }> => {
-            const response = await this.api.post(`/api/help/articles/${slug}/feedback`, { rating, comment });
-            return response.data;
-        },
-        admin: {
-            listArticles: async (status?: 'draft' | 'published', categoryId?: number): Promise<{ items: HelpArticle[] }> => {
-                const params = new URLSearchParams();
-                if (status) params.append('status', status);
-                if (categoryId) params.append('category_id', categoryId.toString());
-                const response = await this.api.get(`/api/help/admin/articles?${params.toString()}`);
-                return response.data;
-            },
-            upsertArticle: async (article: Partial<HelpArticle>): Promise<{ article: HelpArticle }> => {
-                const response = await this.api.post('/api/help/admin/articles', article);
-                return response.data;
-            },
-            deleteArticle: async (id: number): Promise<{ ok: boolean }> => {
-                const response = await this.api.delete(`/api/help/admin/articles/${id}`);
-                return response.data;
-            },
-            listCategories: async (): Promise<{ items: HelpCategory[] }> => {
-                const response = await this.api.get('/api/help/admin/categories');
-                return response.data;
-            },
-            upsertCategory: async (category: Partial<HelpCategory>): Promise<{ category: HelpCategory }> => {
-                const response = await this.api.post('/api/help/admin/categories', category);
-                return response.data;
-            },
-            deleteCategory: async (id: number): Promise<{ ok: boolean }> => {
-                const response = await this.api.delete(`/api/help/admin/categories/${id}`);
-                return response.data;
-            }
-        }
-    };
-
-    subscriptions = {
-        create: async (data: Partial<Subscription>): Promise<Subscription> => {
-            const response = await this.api.post<ApiResponse<Subscription>>('/api/subscriptions', data);
-            return response.data.data;
-        },
-        list: async (): Promise<Subscription[]> => {
-            const response = await this.api.get<ApiResponse<Subscription[]>>('/api/subscriptions');
-            return response.data.data;
-        },
-        update: async (id: number, data: Partial<Subscription>): Promise<Subscription> => {
-            const response = await this.api.put<ApiResponse<Subscription>>(`/api/subscriptions/${id}`, data);
-            return response.data.data;
-        },
-        delete: async (id: number): Promise<void> => {
-            await this.api.delete(`/api/subscriptions/${id}`);
-        }
-    };
-
-    devices = {
-        getAccounts: async (deviceUuid: string): Promise<UserAccount[]> => {
-            const response = await this.api.get<ApiResponse<UserAccount[]>>(`/api/devices/${deviceUuid}/accounts`);
-            return response.data.data;
-        },
-        addAccount: async (deviceUuid: string, data: { email: string; org_name: string; org_uuid: string; user_uuid: string }): Promise<UserAccount> => {
-            const response = await this.api.post<ApiResponse<UserAccount>>(`/api/devices/${deviceUuid}/accounts`, data);
-            return response.data.data;
-        },
-        switchActiveAccount: async (deviceUuid: string, accountUuid: string): Promise<{ message: string }> => {
-            const response = await this.api.post(`/api/devices/${deviceUuid}/active-account`, { account_uuid: accountUuid });
-            return response.data.data;
-        },
-        addAccountsBulk: async (deviceUuid: string, data: { email: string; user_uuid: string; appId: string }): Promise<UserAccount[]> => {
-            const response = await this.api.post<ApiResponse<UserAccount[]>>(`/api/devices/${deviceUuid}/accounts/bulk`, data);
-            return response.data.data;
-        },
-        deleteAccount: async (deviceUuid: string, accountUuid: string): Promise<void> => {
-            await this.api.delete(`/api/devices/${deviceUuid}/accounts/${accountUuid}`);
-        },
-        deleteAllAccounts: async (deviceUuid: string): Promise<void> => {
-            await this.api.delete(`/api/devices/${deviceUuid}/accounts`);
-        }
-    };
-
-    // ... other namespaces
-
+    // ── Organizations ────────────────────────────────────────────────
     organizations = {
-        create: async (name: string, displayName: string): Promise<Organization> => {
-            const response = await this.api.post<ApiResponse<Organization>>('/api/v2/organizations', { name, org_display_name: displayName });
-            return response.data.data;
-        },
-        list: async (): Promise<Organization[]> => {
-            const response = await this.api.get<ApiResponse<Organization[]>>('/api/v2/organizations');
-            return response.data.data;
-        },
-        listUsers: async (orgUuid: string): Promise<User[]> => {
-            const response = await this.api.get<ApiResponse<User[]>>(`/api/v2/organizations/${orgUuid}/users`);
-            return response.data.data;
-        },
-        update: async (orgUuid: string, data: Partial<Organization>): Promise<Organization> => {
-            const response = await this.api.put<ApiResponse<Organization>>(`/api/v2/organizations/${orgUuid}`, data);
-            return response.data.data;
-        },
-        uploadIcon: async (orgUuid: string, icon: File): Promise<{ icon_url: string }> => {
-            const formData = new FormData();
-            formData.append('icon', icon);
-            const response = await this.api.post(`/api/v2/organizations/${orgUuid}/icon`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            return response.data.data;
-        },
-        delete: async (orgUuid: string): Promise<void> => {
-            await this.api.delete(`/api/v2/organizations/${orgUuid}`);
-        },
-        listApiKeys: async (orgUuid: string): Promise<ApiKey[]> => {
-            const response = await this.api.get<ApiResponse<ApiKey[]>>(`/api/v2/organizations/${orgUuid}/api-keys`);
-            return response.data.data;
-        },
-        createApiKey: async (orgUuid: string, name: string): Promise<ApiKey> => {
-            const response = await this.api.post<ApiResponse<ApiKey>>(`/api/v2/organizations/${orgUuid}/api-keys`, { name });
-            return response.data.data;
-        },
-        deleteApiKey: async (orgUuid: string, keyUuid: string): Promise<void> => {
-            await this.api.delete(`/api/v2/organizations/${orgUuid}/api-keys/${keyUuid}`);
-        },
-        getAddress: async (orgUuid: string): Promise<OrgAddress> => {
-            const response = await this.api.get<ApiResponse<OrgAddress>>(`/api/v2/organizations/${orgUuid}/address`);
-            return response.data.data;
-        },
-        updateAddress: async (orgUuid: string, data: Partial<OrgAddress>): Promise<OrgAddress> => {
-            const response = await this.api.post<ApiResponse<OrgAddress>>(`/api/v2/organizations/${orgUuid}/address`, data);
-            return response.data.data;
-        },
-        listTeams: async (orgUuid: string): Promise<Team[]> => {
-            const response = await this.api.get<ApiResponse<Team[]>>(`/api/v2/organizations/${orgUuid}/teams`);
-            return response.data.data;
-        },
-        getProductId: async (orgUuid: string): Promise<{ product_id: string }> => {
-            const response = await this.api.get(`/api/v2/organizations/${orgUuid}/product`);
-            return response.data.data;
+        create: async (name: string, displayName?: string) =>
+            (await this.api.post('/api/organizations', { name, org_display_name: displayName })).data,
+
+        update: async (orgUuid: string, data: any) =>
+            (await this.api.put(`/api/organizations/${orgUuid}`, data)).data,
+
+        listUsers: async (orgUuid: string) =>
+            (await this.api.get(`/api/v2/organizations/${orgUuid}/users`)).data,
+
+        getAddress: async (orgUuid: string) =>
+            (await this.api.get(`/api/v2/organizations/${orgUuid}/address`)).data,
+
+        updateAddress: async (orgUuid: string, data: any) =>
+            (await this.api.put(`/api/v2/organizations/${orgUuid}/address`, data)).data,
+    };
+
+    // ── Apps ─────────────────────────────────────────────────────────
+    apps = {
+        list: async () => (await this.api.get('/api/apps')).data,
+        update: async (appUuid: string, data: { name?: string; redirect_url?: string }) =>
+            (await this.api.put(`/api/apps/${appUuid}`, { app_uuid: appUuid, ...data })).data,
+        listOrganizations: async (appUuid: string) =>
+            (await this.api.get(`/api/apps/${appUuid}/organizations`)).data,
+        getClientConfig: async (appId: string) =>
+            (await this.api.get(`/api/apps/${appId}/client-config`)).data,
+        listUsers: async (appUuid: string, orgUuid: string) =>
+            (await this.api.get(`/api/apps/${appUuid}/users?org_uuid=${orgUuid}`)).data,
+    };
+
+    // ── Teams ────────────────────────────────────────────────────────
+    teams = {
+        create: async (name: string, orgUuid: string) =>
+            (await this.api.post('/api/teams', { name, org_uuid: orgUuid })).data,
+        listForOrg: async (orgUuid: string) =>
+            (await this.api.get(`/api/organizations/${orgUuid}/teams`)).data,
+        listMembers: async (teamUuid: string) =>
+            (await this.api.get(`/api/teams/${teamUuid}/members`)).data,
+        addMember: async (teamUuid: string, userUuid: string) =>
+            (await this.api.post(`/api/teams/${teamUuid}/members`, { user_uuid: userUuid })).data,
+        removeMember: async (teamUuid: string, userUuid: string) =>
+            (await this.api.delete(`/api/teams/${teamUuid}/members/${userUuid}`)).data,
+    };
+
+    // ── Invitations ──────────────────────────────────────────────────
+    invitations = {
+        create: async (email: string, orgUuid: string, teamId: number, roleId: number) =>
+            (await this.api.post('/api/invitations', { email, org_uuid: orgUuid, team_id: teamId, role_id: roleId })).data,
+        listForOrg: async (orgUuid: string) =>
+            (await this.api.get(`/api/invitations/${orgUuid}`)).data,
+        accept: async (id: number, token: string) =>
+            (await this.api.put(`/api/invitations/${id}/accept`, { token })).data,
+        delete: async (id: number) =>
+            (await this.api.delete(`/api/invitations/${id}`)).data,
+    };
+
+    // ── Wallet ───────────────────────────────────────────────────────
+    wallet = {
+        get: async () => (await this.api.get('/api/wallet')).data,
+        setBudget: async (budget: number) =>
+            (await this.api.post('/api/wallet/budget', { budget })).data,
+        deposit: async (amount: number, description?: string) =>
+            (await this.api.post('/api/wallet/deposit', { amount, description })).data,
+        withdraw: async (amount: number, description?: string) =>
+            (await this.api.post('/api/wallet/withdraw', { amount, description })).data,
+        listTransactions: async () =>
+            (await this.api.get('/api/wallet/transactions')).data,
+        getTransaction: async (id: number) =>
+            (await this.api.get(`/api/wallet/transactions/${id}`)).data,
+    };
+
+    // ── Subscriptions ────────────────────────────────────────────────
+    subscriptions = {
+        list: async () => (await this.api.get('/api/subscriptions')).data,
+        create: async (data: { name?: string; price_id?: number; provider?: string }) =>
+            (await this.api.post('/api/subscriptions', data)).data,
+        update: async (id: number, data: any) =>
+            (await this.api.put(`/api/subscriptions/${id}`, data)).data,
+        cancel: async (id: number) =>
+            (await this.api.delete(`/api/subscriptions/${id}`)).data,
+    };
+
+    // ── Billing ──────────────────────────────────────────────────────
+    billing = {
+        getHistory: async () => (await this.api.get('/api/billing/history')).data,
+        recordUsage: async (payload: any) =>
+            (await this.api.post('/api/billing/metering/record', payload)).data,
+    };
+
+    // ── Agent Tokens ─────────────────────────────────────────────────
+    agentTokens = {
+        list: async (orgId: number) =>
+            (await this.api.get(`/api/agent-tokens/${orgId}`)).data,
+        create: async (name: string, scopes?: string[], expiresInDays?: number) =>
+            (await this.api.post('/api/agent-tokens', { name, scopes, expires_in_days: expiresInDays })).data,
+        revoke: async (id: string) =>
+            (await this.api.delete(`/api/agent-tokens/${id}`)).data,
+    };
+
+    // ── Features ─────────────────────────────────────────────────────
+    features = {
+        list: async () => (await this.api.get('/api/features')).data,
+        listForOrg: async (orgUuid: string) =>
+            (await this.api.get(`/api/organizations/${orgUuid}/features`)).data,
+        create: async (data: { app?: string; name: string; description?: string; feature_price?: number }) =>
+            (await this.api.post('/api/features', data)).data,
+        update: async (id: number, data: any) =>
+            (await this.api.put(`/api/features/${id}`, data)).data,
+        delete: async (id: number) =>
+            (await this.api.delete(`/api/features/${id}`)).data,
+        toggle: async (orgUuid: string, featureId: number, enabled: boolean) =>
+            (await this.api.put(`/api/organizations/${orgUuid}/features/${featureId}`, { enabled })).data,
+    };
+
+    // ── Environments ─────────────────────────────────────────────────
+    environments = {
+        list: async () => (await this.api.get('/api/environments')).data,
+        create: async (data: { name: string; type?: string; org_uuid: string; team_id: number }) =>
+            (await this.api.post('/api/environments', data)).data,
+        update: async (id: number, data: any) =>
+            (await this.api.put(`/api/environments/${id}`, data)).data,
+        delete: async (id: number) =>
+            (await this.api.delete(`/api/environments/${id}`)).data,
+    };
+
+    // ── RBAC ─────────────────────────────────────────────────────────
+    roles = {
+        list: async () => (await this.api.get('/api/roles')).data,
+        listPermissions: async () => (await this.api.get('/api/roles/permissions')).data,
+        getRolePermissions: async (roleId: number) =>
+            (await this.api.get(`/api/roles/${roleId}/permissions`)).data,
+        updateRolePermissions: async (roleId: number, permissionIds: number[]) =>
+            (await this.api.put(`/api/roles/${roleId}/permissions`, { permissions: permissionIds })).data,
+        create: async (name: string, productId?: number) =>
+            (await this.api.post('/api/admin/roles', { name, product_id: productId })).data,
+        assignPermission: async (roleId: number, permissionId: number) =>
+            (await this.api.post(`/api/admin/roles/${roleId}/permissions`, { permission_id: permissionId })).data,
+    };
+
+    // ── Custom Data ──────────────────────────────────────────────────
+    customData = {
+        getForApp: async (appUuid: string) => (await this.api.get(`/api/custom-data/app/${appUuid}`)).data,
+        setForApp: async (appUuid: string, data: any) => (await this.api.post(`/api/custom-data/app/${appUuid}`, { data })).data,
+        getForOrg: async (orgUuid: string) => (await this.api.get(`/api/custom-data/org/${orgUuid}`)).data,
+        setForOrg: async (orgUuid: string, data: any) => (await this.api.post(`/api/custom-data/org/${orgUuid}`, { data })).data,
+        getForUser: async (userUuid: string) => (await this.api.get(`/api/custom-data/user/${userUuid}`)).data,
+        setForUser: async (userUuid: string, data: any) => (await this.api.post(`/api/custom-data/user/${userUuid}`, { data })).data,
+    };
+
+    // ── Prompts ──────────────────────────────────────────────────────
+    prompts = {
+        list: async (orgUuid?: string) =>
+            (await this.api.get('/api/prompts', { params: orgUuid ? { org_uuid: orgUuid } : {} })).data,
+        create: async (data: { prompt_text: string; server?: string; org_uuid?: string }) =>
+            (await this.api.post('/api/prompts', data)).data,
+        update: async (id: number, data: any) =>
+            (await this.api.put(`/api/prompts/${id}`, data)).data,
+        delete: async (id: number) =>
+            (await this.api.delete(`/api/prompts/${id}`)).data,
+    };
+
+    // ── Audit Logs ───────────────────────────────────────────────────
+    auditLogs = {
+        list: async (params?: { app_id?: string; org_uuid?: string; user_id?: number }) =>
+            (await this.api.get('/api/audit-logs', { params })).data,
+    };
+
+    // ── Help ─────────────────────────────────────────────────────────
+    help = {
+        listCategories: async () => (await this.api.get('/api/help')).data,
+        getCategory: async (slug: string) => (await this.api.get(`/api/help/categories/${slug}`)).data,
+        getArticle: async (slug: string) => (await this.api.get(`/api/help/articles/${slug}`)).data,
+        search: async (q: string) => (await this.api.get(`/api/help/search?q=${encodeURIComponent(q)}`)).data,
+        createArticle: async (data: any) => (await this.api.post('/api/help/admin/articles', data)).data,
+        updateArticle: async (id: number, data: any) => (await this.api.put(`/api/help/admin/articles/${id}`, data)).data,
+        deleteArticle: async (id: number) => (await this.api.delete(`/api/help/admin/articles/${id}`)).data,
+        createCategory: async (data: any) => (await this.api.post('/api/help/admin/categories', data)).data,
+        updateCategory: async (id: number, data: any) => (await this.api.put(`/api/help/admin/categories/${id}`, data)).data,
+        deleteCategory: async (id: number) => (await this.api.delete(`/api/help/admin/categories/${id}`)).data,
+    };
+
+    // ── Entitlements & Pricing ───────────────────────────────────────
+    entitlements = {
+        check: async (data: any) => (await this.api.post('/api/entitlements/check', data)).data,
+        checkBatch: async (data: any) => (await this.api.post('/api/entitlements/check/batch', data)).data,
+        effective: async () => (await this.api.get('/api/entitlements/effective')).data,
+    };
+
+    pricing = {
+        preview: async (data: any) => (await this.api.post('/api/pricing/preview', data)).data,
+        quote: async (data: any) => (await this.api.post('/api/pricing/quote', data)).data,
+        checkoutSession: async (data: any) => (await this.api.post('/api/pricing/checkout-session', data)).data,
+    };
+
+    // ── Devices (Session Management) ─────────────────────────────────
+    devices = {
+        listAccounts: async (deviceUuid: string) =>
+            (await this.api.get(`/api/devices/${deviceUuid}/accounts`)).data,
+        addAccount: async (deviceUuid: string, data: any) =>
+            (await this.api.post(`/api/devices/${deviceUuid}/accounts`, data)).data,
+        switchActiveAccount: async (deviceUuid: string, accountUuid: string) =>
+            (await this.api.post(`/api/devices/${deviceUuid}/active-account`, { account_uuid: accountUuid })).data,
+        sessionInventory: async (deviceUuid: string) =>
+            (await this.api.get(`/api/devices/${deviceUuid}/session-inventory`)).data,
+        revokeAll: async (deviceUuid: string) =>
+            (await this.api.post(`/api/devices/${deviceUuid}/revoke-all`)).data,
+    };
+
+    // ── Search & Discovery ───────────────────────────────────────────
+    search = {
+        index: async (payload: any) => (await this.api.post('/api/v2/search/index', payload)).data,
+        query: async (q: string, options?: any) => (await this.api.post('/api/v2/search/query', { q, ...options })).data,
+        getContext: async (q: string, options?: any) => (await this.api.post('/api/v2/search/context', { q, ...options })).data,
+        chat: async (q: string, options?: any) => (await this.api.post('/api/v2/search/chat', { q, ...options })).data,
+    };
+
+    // ── Webhooks ─────────────────────────────────────────────────────
+    webhooks = {
+        register: async (url: string, events: string[], orgUuid?: string) =>
+            (await this.api.post('/api/v2/webhooks', { url, events, org_uuid: orgUuid })).data,
+    };
+
+    // ── AI Gateway ───────────────────────────────────────────────────
+    aiGateway = {
+        chatCompletions: async (orgUuid: string, provider: string, payload: any) => {
+            return (await this.api.post('https://gateway.buttrbase.com/v1/chat/completions', payload, {
+                headers: { 'x-buttrbase-target-org': orgUuid, 'x-buttrbase-provider': provider }
+            })).data;
         }
     };
 
-    rbac = {
-        // App Administrator methods
-        getProductPermissions: async (productId: string): Promise<Permission[]> => {
-            const response = await this.api.get<ApiResponse<Permission[]>>(`/api/v2/products/${productId}/permissions`);
-            return response.data.data;
-        },
-        createProductRole: async (productId: string, roleData: { name: string; permissions: { id: number }[] }): Promise<Role> => {
-            const response = await this.api.post<ApiResponse<Role>>(`/api/v2/products/${productId}/roles`, roleData);
-            return response.data.data;
-        },
-
-        // Org Administrator methods
-        getAssignableRoles: async (orgUuid: string, productId: string): Promise<Role[]> => {
-            const response = await this.api.get<ApiResponse<Role[]>>(`/api/v2/organizations/${orgUuid}/products/${productId}/roles`);
-            return response.data.data;
-        },
-        assignRoleToUser: async (orgUuid: string, userUuid: string, roleId: number): Promise<any> => {
-            const response = await this.api.put<ApiResponse<any>>(`/api/v2/organizations/${orgUuid}/users/${userUuid}/role`, { roleId });
-            return response.data.data;
-        },
-        listUserRoles: async (orgUuid: string, userUuid: string): Promise<string[]> => {
-            const response = await this.api.get<ApiResponse<string[]>>(`/api/v2/organizations/${orgUuid}/users/${userUuid}/roles`);
-            return response.data.data;
-        },
-        removeUserRole: async (orgUuid: string, userUuid: string, roleName: string): Promise<void> => {
-            await this.api.delete(`/api/v2/organizations/${orgUuid}/users/${userUuid}/roles/${roleName}`);
-        }
+    // ── Seed (Dev/Testing) ───────────────────────────────────────────
+    seed = {
+        full: async (prefix: string) => (await this.api.post('/api/seed/full', { prefix })).data,
+        docs: async () => (await this.api.get('/api/seed/full')).data,
     };
 }

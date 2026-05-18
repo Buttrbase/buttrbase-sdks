@@ -1,3 +1,3 @@
-module github.com/buttr-base/buttrbase-platform/sdks/go-sdk
+module github.com/buttrbase/go-sdk
 
 go 1.21.0

@@ -1,131 +1,71 @@
 import requests
 from requests.exceptions import HTTPError
 
+
 class ButtrBaseError(Exception):
     """Custom exception for ButtrBase API errors."""
     def __init__(self, message, code=None):
         super().__init__(message)
         self.code = code
 
+
 class ButtrBaseClient:
     """A client for the ButtrBase API."""
 
-    def __init__(self, base_url):
+    def __init__(self, base_url, version='1.0.0'):
         """
         Initializes the client.
 
         :param base_url: The base URL of the ButtrBase API.
+        :param version: The version of the SDK to use.
         """
         self.base_url = base_url
+        self.version = version
         self.session = requests.Session()
-        self.session.headers.update({'Content-Type': 'application/json'})
+        self.session.headers.update({
+            'Content-Type': 'application/json',
+            'x-buttrbase-sdk-version': self.version
+        })
+        if version.startswith('2.'):
+            self.session.headers.update({'Accept': 'application/x-flatbuffers, application/json'})
+        else:
+            self.session.headers.update({'Accept': 'application/json'})
+
         self.auth = self._Auth(self)
+        self.passkeys = self._Passkeys(self)
         self.profile = self._Profile(self)
-        self.billing = self._Billing(self)
-        self.rbac = self._Rbac(self)
-        self.help = self._Help(self)
-        self.organizations = self._Organizations(self)
-        self.subscriptions = self._Subscriptions(self)
-        self.devices = self._Devices(self)
         self.users = self._Users(self)
+        self.organizations = self._Organizations(self)
+        self.apps = self._Apps(self)
+        self.teams = self._Teams(self)
+        self.invitations = self._Invitations(self)
+        self.wallet = self._Wallet(self)
+        self.subscriptions = self._Subscriptions(self)
+        self.billing = self._Billing(self)
+        self.agent_tokens = self._AgentTokens(self)
+        self.features = self._Features(self)
+        self.environments = self._Environments(self)
+        self.roles = self._Roles(self)
+        self.custom_data = self._CustomData(self)
+        self.prompts = self._Prompts(self)
+        self.audit_logs = self._AuditLogs(self)
+        self.help = self._Help(self)
+        self.entitlements = self._Entitlements(self)
+        self.pricing = self._Pricing(self)
+        self.devices = self._Devices(self)
+        self.seed = self._Seed(self)
 
     def _set_auth_header(self, token):
         self.session.headers.update({'Authorization': f'Bearer {token}'})
 
-    class _Users:
-        def __init__(self, client):
-            self._client = client
-
-        def get(self, **filters):
-            """Gets a list of users, with optional filters."""
-            return self._client._request('get', '/api/users', params=filters)
-
-        def get_level(self, user_uuid):
-            """Gets a user's level."""
-            return self._client._request('get', f'/api/users/{user_uuid}/level')
-
-        def set_level(self, user_uuid, type):
-            """Sets a user's level."""
-            data = {'type': type}
-            return self._client._request('post', f'/api/users/{user_uuid}/level', json=data)
-
-        def get_profile_picture(self, user_uuid):
-            """Gets a user's profile picture."""
-            return self._client._request('get', f'/api/users/{user_uuid}/picture')
-
-        def upload_profile_picture(self, user_uuid, picture):
-            """Uploads a user's profile picture."""
-            files = {'picture': picture}
-            return self._client._request('post', f'/api/users/{user_uuid}/picture', files=files)
-
-        def update_status(self, user_uuid, active):
-            """Updates a user's status."""
-            data = {'active': active}
-            return self._client._request('put', f'/api/users/{user_uuid}/status', json=data)
-
-        def update_role(self, user_uuid, role):
-            """Updates a user's role."""
-            data = {'role': role}
-            return self._client._request('put', f'/api/users/{user_uuid}/role', json=data)
-
-
-    class _Auth:
-        def __init__(self, client):
-            self._client = client
-
-        def get_status(self):
-            """Gets the current authentication status."""
-            return self._client._request('get', '/api/auth/status')
-
-        def send_otp(self, email, app):
-            """Sends an OTP to the given email."""
-            data = {'email': email, 'app': app}
-            return self._client._request('post', '/api/auth/otp', json=data)
-
-        def verify_otp(self, email, otp, app):
-            """Verifies an OTP."""
-            data = {'email': email, 'otp': otp, 'app': app}
-            return self._client._request('post', '/api/auth/otp/verify', json=data)
-
-        def send_phone_otp(self, phone, app):
-            """Sends an OTP to the given phone number."""
-            data = {'phone': phone, 'app': app}
-            return self._client._request('post', '/api/auth/phone/otp', json=data)
-
-        def verify_phone_otp(self, phone, otp, app):
-            """Verifies a phone OTP."""
-            data = {'phone': phone, 'otp': otp, 'app': app}
-            return self._client._request('post', '/api/auth/phone/otp/verify', json=data)
-
-        def verify_email(self, email):
-            """Sends a verification email."""
-            data = {'email': email}
-            return self._client._request('post', '/api/auth/verify-email', json=data)
-
-        def activate_account(self, token):
-            """Activates a user account."""
-            data = {'token': token}
-            return self._client._request('post', '/api/auth/activate', json=data)
-
-        def send_magic_link(self, email, application, org_name):
-            """Sends a magic link for passwordless login."""
-            data = {'email': email, 'application': application, 'org_name': org_name}
-            return self._client._request('post', '/api/auth/magic-link', json=data)
-
-        def reset_password(self, token, password):
-            """Resets a user's password."""
-            data = {'token': token, 'password': password}
-            return self._client._request('post', '/api/auth/reset-password', json=data)
-
-        def change_password(self, password, new_password):
-            """Changes the current user's password."""
-            data = {'password': password, 'new_password': new_password}
-            return self._client._request('put', '/api/auth/change-password', json=data)
-
-
-
-
-
+    def set_version(self, version):
+        """Sets the SDK version and updates headers."""
+        self.version = version
+        self.session.headers.update({'x-buttrbase-sdk-version': version})
+        if version.startswith('2.'):
+            self.session.headers.update({'Accept': 'application/x-flatbuffers, application/json'})
+        else:
+            self.session.headers.update({'Accept': 'application/json'})
 
     def _request(self, method, endpoint, **kwargs):
         url = self.base_url + endpoint
@@ -141,20 +81,103 @@ class ButtrBaseClient:
             else:
                 raise http_err
 
-    def login(self, email, password, org_name):
-        """
-        Logs in a user.
+    # ── Authentication ───────────────────────────────────────────────
 
-        :param email: The user's email.
-        :param password: The user's password.
-        :param org_name: The user's organization name.
-        :return: The login response.
-        """
-        data = {'email': email, 'password': password, 'org_name': org_name}
-        response = self._request('post', '/api/auth/login', json=data)
-        if 'access_token' in response:
-            self._set_auth_header(response['access_token'])
-        return response
+    class _Auth:
+        def __init__(self, client):
+            self._client = client
+
+        def register(self, email, password, username, first_name, last_name, org_name):
+            """Registers a new user account."""
+            data = {
+                'email': email,
+                'password': password,
+                'username': username,
+                'first_name': first_name,
+                'last_name': last_name,
+                'org_name': org_name,
+            }
+            return self._client._request('post', '/api/auth/register', json=data)
+
+        def login(self, email, password, org_name=None):
+            """Logs in a user and stores the access token."""
+            data = {'email': email, 'password': password, 'org_name': org_name}
+            response = self._client._request('post', '/api/auth/login', json=data)
+            if 'access_token' in response:
+                self._client._set_auth_header(response['access_token'])
+            return response
+
+        def refresh(self, refresh_token):
+            """Refreshes an access token using a refresh token."""
+            data = {'refresh': refresh_token}
+            response = self._client._request('post', '/api/auth/refresh', json=data)
+            if 'token' in response:
+                self._client._set_auth_header(response['token'])
+            return response
+
+        def send_otp(self, email):
+            """Sends an OTP to the given email."""
+            return self._client._request('post', '/api/auth/otp', json={'email': email})
+
+        def verify_otp(self, email, otp):
+            """Verifies an OTP and stores the token if returned."""
+            data = {'email': email, 'otp': otp}
+            response = self._client._request('post', '/api/auth/otp/verify', json=data)
+            if 'token' in response:
+                self._client._set_auth_header(response['token'])
+            return response
+
+        def send_phone_otp(self, phone):
+            """Sends an OTP to the given phone number."""
+            return self._client._request('post', '/api/auth/phone/otp', json={'phone': phone})
+
+        def verify_phone_otp(self, phone, otp):
+            """Verifies a phone OTP and stores the token if returned."""
+            data = {'phone': phone, 'otp': otp}
+            response = self._client._request('post', '/api/auth/phone/otp/verify', json=data)
+            if 'token' in response:
+                self._client._set_auth_header(response['token'])
+            return response
+
+        def reset_password(self, token, password):
+            """Resets a user's password."""
+            data = {'token': token, 'password': password}
+            return self._client._request('post', '/api/auth/reset-password', json=data)
+
+        def change_password(self, password, new_password):
+            """Changes the current user's password."""
+            data = {'password': password, 'new_password': new_password}
+            return self._client._request('put', '/api/auth/change-password', json=data)
+
+        def lookup_organizations(self, email):
+            """Looks up organizations associated with an email."""
+            return self._client._request('post', '/api/auth/organizations/lookup', json={'email': email})
+
+    # ── Passkeys (WebAuthn) ──────────────────────────────────────────
+
+    class _Passkeys:
+        def __init__(self, client):
+            self._client = client
+
+        def register_begin(self):
+            """Begins passkey registration."""
+            return self._client._request('post', '/api/passkeys/register/begin')
+
+        def register_complete(self, registration_state, credential):
+            """Completes passkey registration."""
+            data = {'registration_state': registration_state, 'credential': credential}
+            return self._client._request('post', '/api/passkeys/register/complete', json=data)
+
+        def authenticate_begin(self):
+            """Begins passkey authentication."""
+            return self._client._request('post', '/api/passkeys/authenticate/begin')
+
+        def authenticate_complete(self, auth_state, credential):
+            """Completes passkey authentication."""
+            data = {'auth_state': auth_state, 'credential': credential}
+            return self._client._request('post', '/api/passkeys/authenticate/complete', json=data)
+
+    # ── Profile ──────────────────────────────────────────────────────
 
     class _Profile:
         def __init__(self, client):
@@ -165,245 +188,45 @@ class ButtrBaseClient:
             return self._client._request('get', '/api/profile')
 
         def update(self, data):
-            """
-            Updates the current user's profile.
-
-            :param data: A dictionary with the fields to update.
-            :return: The updated profile.
-            """
+            """Updates the current user's profile."""
             return self._client._request('put', '/api/profile', json=data)
 
-    class _Billing:
+    # ── Users ────────────────────────────────────────────────────────
+
+    class _Users:
         def __init__(self, client):
             self._client = client
 
-        def checkout(self, price_id, coupon_code=None, add_ons=None):
-            """
-            Creates a new checkout session.
+        def list(self):
+            """Lists all users."""
+            return self._client._request('get', '/api/users')
 
-            :param price_id: The ID of the price.
-            :param coupon_code: An optional coupon code.
-            :param add_ons: A list of optional add-ons.
-            :return: The checkout session object.
-            """
-            data = {'priceId': price_id}
-            if coupon_code:
-                data['couponCode'] = coupon_code
-            if add_ons:
-                data['addOns'] = add_ons
-            return self._client._request('post', '/api/billing/checkout', json=data)
+        def get(self, user_uuid):
+            """Gets a user by UUID."""
+            return self._client._request('get', f'/api/users/{user_uuid}')
 
-        def get_history(self):
-            """
-            Gets the billing history for the user.
+        def update(self, user_uuid, data):
+            """Updates a user."""
+            return self._client._request('put', f'/api/users/{user_uuid}', json=data)
 
-            :return: A list of invoices.
-            """
-            return self._client._request('get', '/api/billing/history')
-
-        def get_provider_config(self, provider):
-            """
-            Gets the configuration for a payment provider.
-
-            :param provider: The name of the provider (e.g., 'stripe').
-            :return: The provider configuration.
-            """
-            return self._client._request('get', f'/api/billing/config/{provider}')
-
-        def add_add_on(self, add_on):
-            """
-            Adds an add-on to a subscription.
-
-            :param add_on: The add-on to add.
-            :return: The response from the API.
-            """
-            return self._client._request('post', '/api/billing/subscriptions/add-on', json={'addOn': add_on})
-
-        def list_invoices(self):
-            """
-            Lists all invoices (for admins).
-
-            :return: A list of invoices.
-            """
-            return self._client._request('get', '/api/billing/invoices')
-
-    class _Rbac:
-        def __init__(self, client):
-            self._client = client
-
-        # App Administrator methods
-        def get_product_permissions(self, product_id):
-            """
-            Gets the 'palette' of permissions available for a product.
-
-            :param product_id: The ID of the product.
-            :return: A list of permission objects.
-            """
-            return self._client._request('get', f'/api/v2/products/{product_id}/permissions')
-
-        def create_product_role(self, product_id, name, permissions):
-            """
-            Creates a new role for a product.
-
-            :param product_id: The ID of the product.
-            :param name: The name of the new role.
-            :param permissions: A list of permission dictionaries, e.g., [{'id': 1}, {'id': 2}].
-            :return: The newly created role object.
-            """
-            data = {'name': name, 'permissions': permissions}
-            return self._client._request('post', f'/api/v2/products/{product_id}/roles', json=data)
-
-        # Org Administrator methods
-        def get_assignable_roles(self, org_uuid, product_id):
-            """
-            Gets the list of roles an Org Admin can assign to their users.
-
-            :param org_uuid: The UUID of the organization.
-            :param product_id: The ID of the product.
-            :return: A list of role objects.
-            """
-            return self._client._request('get', f'/api/v2/organizations/{org_uuid}/products/{product_id}/roles')
-
-        def assign_role_to_user(self, org_uuid, user_uuid, role_id):
-            """
-            Assigns a role to a user within an organization.
-
-            :param org_uuid: The UUID of the organization.
-            :param user_uuid: The UUID of the user.
-            :param role_id: The ID of the role to assign.
-            :return: The response from the API.
-            """
-            data = {'roleId': role_id}
-            return self._client._request('put', f'/api/v2/organizations/{org_uuid}/users/{user_uuid}/role', json=data)
-
-        def list_user_roles(self, org_uuid, user_uuid):
-            """
-            Lists roles for a user.
-
-            :param org_uuid: The UUID of the organization.
-            :param user_uuid: The UUID of the user.
-            :return: A list of role names.
-            """
-            return self._client._request('get', f'/api/v2/organizations/{org_uuid}/users/{user_uuid}/roles')
-
-        def remove_user_role(self, org_uuid, user_uuid, role_name):
-            """
-            Removes a role from a user.
-
-            :param org_uuid: The UUID of the organization.
-            :param user_uuid: The UUID of the user.
-            :param role_name: The name of the role to remove.
-            """
-            return self._client._request('delete', f'/api/v2/organizations/{org_uuid}/users/{user_uuid}/roles/{role_name}')
-
-    class _Help:
-        def __init__(self, client):
-            self._client = client
-            self.admin = self._Admin(client)
-
-        def get_overview(self):
-            """Gets an overview of the help center."""
-            return self._client._request('get', '/api/help')
-
-        def search(self, query):
-            """Searches for help articles."""
-            return self._client._request('get', f'/api/help/search?q={query}')
-
-        def get_category(self, slug):
-            """Gets a category by its slug."""
-            return self._client._request('get', f'/api/help/categories/{slug}')
-
-        def get_article(self, slug):
-            """Gets an article by its slug."""
-            return self._client._request('get', f'/api/help/articles/{slug}')
-
-        def track_view(self, slug, context_key=None):
-            """Tracks a view for an article."""
-            data = {'context_key': context_key} if context_key else {}
-            return self._client._request('post', f'/api/help/articles/{slug}/view', json=data)
-
-        def submit_feedback(self, slug, rating, comment=None):
-            """Submits feedback for an article."""
-            data = {'rating': rating}
-            if comment:
-                data['comment'] = comment
-            return self._client._request('post', f'/api/help/articles/{slug}/feedback', json=data)
-
-        class _Admin:
-            def __init__(self, client):
-                self._client = client
-
-            def list_articles(self, status=None, category_id=None):
-                """Lists all articles."""
-                params = {}
-                if status:
-                    params['status'] = status
-                if category_id:
-                    params['category_id'] = category_id
-                return self._client._request('get', '/api/help/admin/articles', params=params)
-
-            def upsert_article(self, article):
-                """Creates or updates an article."""
-                return self._client._request('post', '/api/help/admin/articles', json=article)
-
-            def delete_article(self, article_id):
-                """Deletes an article."""
-                return self._client._request('delete', f'/api/help/admin/articles/{article_id}')
-
-            def list_categories(self):
-                """Lists all categories."""
-                return self._client._request('get', '/api/help/admin/categories')
-
-            def upsert_category(self, category):
-                """Creates or updates a category."""
-                return self._client._request('post', '/api/help/admin/categories', json=category)
-
-            def delete_category(self, category_id):
-                """Deletes a category."""
-                return self._client._request('delete', f'/api/help/admin/categories/{category_id}')
+    # ── Organizations ────────────────────────────────────────────────
 
     class _Organizations:
         def __init__(self, client):
             self._client = client
 
-        def create(self, name, display_name):
+        def create(self, name, display_name=None):
             """Creates a new organization."""
             data = {'name': name, 'org_display_name': display_name}
-            return self._client._request('post', '/api/v2/organizations', json=data)
+            return self._client._request('post', '/api/organizations', json=data)
 
-        def list(self):
-            """Lists all organizations."""
-            return self._client._request('get', '/api/v2/organizations')
+        def update(self, org_uuid, data):
+            """Updates an organization."""
+            return self._client._request('put', f'/api/organizations/{org_uuid}', json=data)
 
         def list_users(self, org_uuid):
             """Lists all users in an organization."""
             return self._client._request('get', f'/api/v2/organizations/{org_uuid}/users')
-
-        def update(self, org_uuid, data):
-            """Updates an organization."""
-            return self._client._request('put', f'/api/v2/organizations/{org_uuid}', json=data)
-
-        def upload_icon(self, org_uuid, icon):
-            """Uploads an organization icon."""
-            files = {'icon': icon}
-            return self._client._request('post', f'/api/v2/organizations/{org_uuid}/icon', files=files)
-
-        def delete(self, org_uuid):
-            """Deletes an organization."""
-            return self._client._request('delete', f'/api/v2/organizations/{org_uuid}')
-
-        def list_api_keys(self, org_uuid):
-            """Lists all API keys for an organization."""
-            return self._client._request('get', f'/api/v2/organizations/{org_uuid}/api-keys')
-
-        def create_api_key(self, org_uuid, name):
-            """Creates a new API key for an organization."""
-            data = {'name': name}
-            return self._client._request('post', f'/api/v2/organizations/{org_uuid}/api-keys', json=data)
-
-        def delete_api_key(self, org_uuid, key_uuid):
-            """Deletes an API key."""
-            return self._client._request('delete', f'/api/v2/organizations/{org_uuid}/api-keys/{key_uuid}')
 
         def get_address(self, org_uuid):
             """Gets the address for an organization."""
@@ -411,42 +234,421 @@ class ButtrBaseClient:
 
         def update_address(self, org_uuid, data):
             """Updates the address for an organization."""
-            return self._client._request('post', f'/api/v2/organizations/{org_uuid}/address', json=data)
+            return self._client._request('put', f'/api/v2/organizations/{org_uuid}/address', json=data)
 
-        def list_teams(self, org_uuid):
-            """Lists all teams in an organization."""
-            return self._client._request('get', f'/api/v2/organizations/{org_uuid}/teams')
+    # ── Apps ─────────────────────────────────────────────────────────
 
-        def get_product_id(self, org_uuid):
-            """Gets the product ID for an organization."""
-            return self._client._request('get', f'/api/v2/organizations/{org_uuid}/product')
+    class _Apps:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self):
+            """Lists all apps."""
+            return self._client._request('get', '/api/apps')
+
+        def update(self, app_uuid, data):
+            """Updates an app."""
+            payload = {'app_uuid': app_uuid, **data}
+            return self._client._request('put', f'/api/apps/{app_uuid}', json=payload)
+
+        def list_organizations(self, app_uuid):
+            """Lists organizations for an app."""
+            return self._client._request('get', f'/api/apps/{app_uuid}/organizations')
+
+        def get_client_config(self, app_id):
+            """Gets the client configuration for an app."""
+            return self._client._request('get', f'/api/apps/{app_id}/client-config')
+
+        def list_users(self, app_uuid, org_uuid):
+            """Lists users for an app within an organization."""
+            return self._client._request('get', f'/api/apps/{app_uuid}/users', params={'org_uuid': org_uuid})
+
+    # ── Teams ────────────────────────────────────────────────────────
+
+    class _Teams:
+        def __init__(self, client):
+            self._client = client
+
+        def create(self, name, org_uuid):
+            """Creates a new team."""
+            data = {'name': name, 'org_uuid': org_uuid}
+            return self._client._request('post', '/api/teams', json=data)
+
+        def list_for_org(self, org_uuid):
+            """Lists all teams for an organization."""
+            return self._client._request('get', f'/api/organizations/{org_uuid}/teams')
+
+        def list_members(self, team_uuid):
+            """Lists members of a team."""
+            return self._client._request('get', f'/api/teams/{team_uuid}/members')
+
+        def add_member(self, team_uuid, user_uuid):
+            """Adds a member to a team."""
+            data = {'user_uuid': user_uuid}
+            return self._client._request('post', f'/api/teams/{team_uuid}/members', json=data)
+
+        def remove_member(self, team_uuid, user_uuid):
+            """Removes a member from a team."""
+            return self._client._request('delete', f'/api/teams/{team_uuid}/members/{user_uuid}')
+
+    # ── Invitations ──────────────────────────────────────────────────
+
+    class _Invitations:
+        def __init__(self, client):
+            self._client = client
+
+        def create(self, email, org_uuid, team_id, role_id):
+            """Creates a new invitation."""
+            data = {'email': email, 'org_uuid': org_uuid, 'team_id': team_id, 'role_id': role_id}
+            return self._client._request('post', '/api/invitations', json=data)
+
+        def list_for_org(self, org_uuid):
+            """Lists all invitations for an organization."""
+            return self._client._request('get', f'/api/invitations/{org_uuid}')
+
+        def accept(self, invitation_id, token):
+            """Accepts an invitation."""
+            return self._client._request('put', f'/api/invitations/{invitation_id}/accept', json={'token': token})
+
+        def delete(self, invitation_id):
+            """Deletes an invitation."""
+            return self._client._request('delete', f'/api/invitations/{invitation_id}')
+
+    # ── Wallet ───────────────────────────────────────────────────────
+
+    class _Wallet:
+        def __init__(self, client):
+            self._client = client
+
+        def get(self):
+            """Gets the current wallet."""
+            return self._client._request('get', '/api/wallet')
+
+        def set_budget(self, budget):
+            """Sets the wallet budget."""
+            return self._client._request('post', '/api/wallet/budget', json={'budget': budget})
+
+        def deposit(self, amount, description=None):
+            """Deposits funds into the wallet."""
+            data = {'amount': amount}
+            if description is not None:
+                data['description'] = description
+            return self._client._request('post', '/api/wallet/deposit', json=data)
+
+        def withdraw(self, amount, description=None):
+            """Withdraws funds from the wallet."""
+            data = {'amount': amount}
+            if description is not None:
+                data['description'] = description
+            return self._client._request('post', '/api/wallet/withdraw', json=data)
+
+        def list_transactions(self):
+            """Lists all wallet transactions."""
+            return self._client._request('get', '/api/wallet/transactions')
+
+        def get_transaction(self, transaction_id):
+            """Gets a single wallet transaction."""
+            return self._client._request('get', f'/api/wallet/transactions/{transaction_id}')
+
+    # ── Subscriptions ────────────────────────────────────────────────
 
     class _Subscriptions:
         def __init__(self, client):
             self._client = client
 
+        def list(self):
+            """Lists all subscriptions."""
+            return self._client._request('get', '/api/subscriptions')
+
         def create(self, data):
             """Creates a new subscription."""
             return self._client._request('post', '/api/subscriptions', json=data)
-
-        def list(self):
-            """Lists all subscriptions for the current user."""
-            return self._client._request('get', '/api/subscriptions')
 
         def update(self, subscription_id, data):
             """Updates a subscription."""
             return self._client._request('put', f'/api/subscriptions/{subscription_id}', json=data)
 
-        def delete(self, subscription_id):
-            """Deletes a subscription."""
+        def cancel(self, subscription_id):
+            """Cancels a subscription."""
             return self._client._request('delete', f'/api/subscriptions/{subscription_id}')
+
+    # ── Billing ──────────────────────────────────────────────────────
+
+    class _Billing:
+        def __init__(self, client):
+            self._client = client
+
+        def get_history(self):
+            """Gets the billing history."""
+            return self._client._request('get', '/api/billing/history')
+
+        def record_usage(self, payload):
+            """Records metered usage."""
+            return self._client._request('post', '/api/billing/metering/record', json=payload)
+
+    # ── Agent Tokens ─────────────────────────────────────────────────
+
+    class _AgentTokens:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self, org_id):
+            """Lists all agent tokens for an organization."""
+            return self._client._request('get', f'/api/agent-tokens/{org_id}')
+
+        def create(self, name, scopes=None, expires_in_days=None):
+            """Creates a new agent token."""
+            data = {'name': name}
+            if scopes is not None:
+                data['scopes'] = scopes
+            if expires_in_days is not None:
+                data['expires_in_days'] = expires_in_days
+            return self._client._request('post', '/api/agent-tokens', json=data)
+
+        def revoke(self, token_id):
+            """Revokes an agent token."""
+            return self._client._request('delete', f'/api/agent-tokens/{token_id}')
+
+    # ── Features ─────────────────────────────────────────────────────
+
+    class _Features:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self):
+            """Lists all features."""
+            return self._client._request('get', '/api/features')
+
+        def list_for_org(self, org_uuid):
+            """Lists features for an organization."""
+            return self._client._request('get', f'/api/organizations/{org_uuid}/features')
+
+        def create(self, data):
+            """Creates a new feature."""
+            return self._client._request('post', '/api/features', json=data)
+
+        def update(self, feature_id, data):
+            """Updates a feature."""
+            return self._client._request('put', f'/api/features/{feature_id}', json=data)
+
+        def delete(self, feature_id):
+            """Deletes a feature."""
+            return self._client._request('delete', f'/api/features/{feature_id}')
+
+        def toggle(self, org_uuid, feature_id, enabled):
+            """Toggles a feature for an organization."""
+            return self._client._request('put', f'/api/organizations/{org_uuid}/features/{feature_id}', json={'enabled': enabled})
+
+    # ── Environments ─────────────────────────────────────────────────
+
+    class _Environments:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self):
+            """Lists all environments."""
+            return self._client._request('get', '/api/environments')
+
+        def create(self, data):
+            """Creates a new environment."""
+            return self._client._request('post', '/api/environments', json=data)
+
+        def update(self, environment_id, data):
+            """Updates an environment."""
+            return self._client._request('put', f'/api/environments/{environment_id}', json=data)
+
+        def delete(self, environment_id):
+            """Deletes an environment."""
+            return self._client._request('delete', f'/api/environments/{environment_id}')
+
+    # ── RBAC / Roles ─────────────────────────────────────────────────
+
+    class _Roles:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self):
+            """Lists all roles."""
+            return self._client._request('get', '/api/roles')
+
+        def list_permissions(self):
+            """Lists all available permissions."""
+            return self._client._request('get', '/api/roles/permissions')
+
+        def get_role_permissions(self, role_id):
+            """Gets permissions assigned to a role."""
+            return self._client._request('get', f'/api/roles/{role_id}/permissions')
+
+        def update_role_permissions(self, role_id, permission_ids):
+            """Updates the permissions for a role."""
+            return self._client._request('put', f'/api/roles/{role_id}/permissions', json={'permissions': permission_ids})
+
+        def create(self, name, product_id=None):
+            """Creates a new role."""
+            data = {'name': name}
+            if product_id is not None:
+                data['product_id'] = product_id
+            return self._client._request('post', '/api/admin/roles', json=data)
+
+        def assign_permission(self, role_id, permission_id):
+            """Assigns a permission to a role."""
+            return self._client._request('post', f'/api/admin/roles/{role_id}/permissions', json={'permission_id': permission_id})
+
+    # ── Custom Data ──────────────────────────────────────────────────
+
+    class _CustomData:
+        def __init__(self, client):
+            self._client = client
+
+        def get_for_app(self, app_uuid):
+            """Gets custom data for an app."""
+            return self._client._request('get', f'/api/custom-data/app/{app_uuid}')
+
+        def set_for_app(self, app_uuid, data):
+            """Sets custom data for an app."""
+            return self._client._request('post', f'/api/custom-data/app/{app_uuid}', json={'data': data})
+
+        def get_for_org(self, org_uuid):
+            """Gets custom data for an organization."""
+            return self._client._request('get', f'/api/custom-data/org/{org_uuid}')
+
+        def set_for_org(self, org_uuid, data):
+            """Sets custom data for an organization."""
+            return self._client._request('post', f'/api/custom-data/org/{org_uuid}', json={'data': data})
+
+        def get_for_user(self, user_uuid):
+            """Gets custom data for a user."""
+            return self._client._request('get', f'/api/custom-data/user/{user_uuid}')
+
+        def set_for_user(self, user_uuid, data):
+            """Sets custom data for a user."""
+            return self._client._request('post', f'/api/custom-data/user/{user_uuid}', json={'data': data})
+
+    # ── Prompts ──────────────────────────────────────────────────────
+
+    class _Prompts:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self, org_uuid=None):
+            """Lists prompts, optionally filtered by organization."""
+            params = {}
+            if org_uuid is not None:
+                params['org_uuid'] = org_uuid
+            return self._client._request('get', '/api/prompts', params=params)
+
+        def create(self, data):
+            """Creates a new prompt."""
+            return self._client._request('post', '/api/prompts', json=data)
+
+        def update(self, prompt_id, data):
+            """Updates a prompt."""
+            return self._client._request('put', f'/api/prompts/{prompt_id}', json=data)
+
+        def delete(self, prompt_id):
+            """Deletes a prompt."""
+            return self._client._request('delete', f'/api/prompts/{prompt_id}')
+
+    # ── Audit Logs ───────────────────────────────────────────────────
+
+    class _AuditLogs:
+        def __init__(self, client):
+            self._client = client
+
+        def list(self, **params):
+            """Lists audit logs with optional filters (app_id, org_uuid, user_id)."""
+            return self._client._request('get', '/api/audit-logs', params=params)
+
+    # ── Help ─────────────────────────────────────────────────────────
+
+    class _Help:
+        def __init__(self, client):
+            self._client = client
+
+        def list_categories(self):
+            """Lists all help categories."""
+            return self._client._request('get', '/api/help')
+
+        def get_category(self, slug):
+            """Gets a help category by slug."""
+            return self._client._request('get', f'/api/help/categories/{slug}')
+
+        def get_article(self, slug):
+            """Gets a help article by slug."""
+            return self._client._request('get', f'/api/help/articles/{slug}')
+
+        def search(self, q):
+            """Searches help articles."""
+            return self._client._request('get', '/api/help/search', params={'q': q})
+
+        def create_article(self, data):
+            """Creates a new help article (admin)."""
+            return self._client._request('post', '/api/help/admin/articles', json=data)
+
+        def update_article(self, article_id, data):
+            """Updates a help article (admin)."""
+            return self._client._request('put', f'/api/help/admin/articles/{article_id}', json=data)
+
+        def delete_article(self, article_id):
+            """Deletes a help article (admin)."""
+            return self._client._request('delete', f'/api/help/admin/articles/{article_id}')
+
+        def create_category(self, data):
+            """Creates a new help category (admin)."""
+            return self._client._request('post', '/api/help/admin/categories', json=data)
+
+        def update_category(self, category_id, data):
+            """Updates a help category (admin)."""
+            return self._client._request('put', f'/api/help/admin/categories/{category_id}', json=data)
+
+        def delete_category(self, category_id):
+            """Deletes a help category (admin)."""
+            return self._client._request('delete', f'/api/help/admin/categories/{category_id}')
+
+    # ── Entitlements ─────────────────────────────────────────────────
+
+    class _Entitlements:
+        def __init__(self, client):
+            self._client = client
+
+        def check(self, data):
+            """Checks a single entitlement."""
+            return self._client._request('post', '/api/entitlements/check', json=data)
+
+        def check_batch(self, data):
+            """Checks multiple entitlements in a batch."""
+            return self._client._request('post', '/api/entitlements/check/batch', json=data)
+
+        def effective(self):
+            """Gets effective entitlements for the current context."""
+            return self._client._request('get', '/api/entitlements/effective')
+
+    # ── Pricing ──────────────────────────────────────────────────────
+
+    class _Pricing:
+        def __init__(self, client):
+            self._client = client
+
+        def preview(self, data):
+            """Previews pricing."""
+            return self._client._request('post', '/api/pricing/preview', json=data)
+
+        def quote(self, data):
+            """Gets a pricing quote."""
+            return self._client._request('post', '/api/pricing/quote', json=data)
+
+        def checkout_session(self, data):
+            """Creates a checkout session."""
+            return self._client._request('post', '/api/pricing/checkout-session', json=data)
+
+    # ── Devices (Session Management) ─────────────────────────────────
 
     class _Devices:
         def __init__(self, client):
             self._client = client
 
-        def get_accounts(self, device_uuid):
-            """Gets all accounts for a device."""
+        def list_accounts(self, device_uuid):
+            """Lists all accounts for a device."""
             return self._client._request('get', f'/api/devices/{device_uuid}/accounts')
 
         def add_account(self, device_uuid, data):
@@ -458,14 +660,24 @@ class ButtrBaseClient:
             data = {'account_uuid': account_uuid}
             return self._client._request('post', f'/api/devices/{device_uuid}/active-account', json=data)
 
-        def add_accounts_bulk(self, device_uuid, data):
-            """Adds multiple accounts to a device."""
-            return self._client._request('post', f'/api/devices/{device_uuid}/accounts/bulk', json=data)
+        def session_inventory(self, device_uuid):
+            """Gets session inventory for a device."""
+            return self._client._request('get', f'/api/devices/{device_uuid}/session-inventory')
 
-        def delete_account(self, device_uuid, account_uuid):
-            """Deletes an account from a device."""
-            return self._client._request('delete', f'/api/devices/{device_uuid}/accounts/{account_uuid}')
+        def revoke_all(self, device_uuid):
+            """Revokes all sessions on a device."""
+            return self._client._request('post', f'/api/devices/{device_uuid}/revoke-all')
 
-        def delete_all_accounts(self, device_uuid):
-            """Deletes all accounts from a device."""
-            return self._client._request('delete', f'/api/devices/{device_uuid}/accounts')
+    # ── Seed (Dev/Testing) ───────────────────────────────────────────
+
+    class _Seed:
+        def __init__(self, client):
+            self._client = client
+
+        def full(self, prefix):
+            """Runs a full seed with the given prefix."""
+            return self._client._request('post', '/api/seed/full', json={'prefix': prefix})
+
+        def docs(self):
+            """Seeds documentation."""
+            return self._client._request('get', '/api/seed/full')

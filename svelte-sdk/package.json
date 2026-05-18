@@ -1,0 +1,22 @@
+{
+  "name": "@buttrbase/svelte-sdk",
+  "version": "1.0.0",
+  "description": "Native Svelte stores and components for ButtrBase",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "svelte": "^4.0.0 || ^5.0.0",
+    "@buttrbase/js-sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "svelte": "^4.2.7",
+    "@buttrbase/js-sdk": "file:../js-sdk"
+  }
+}
